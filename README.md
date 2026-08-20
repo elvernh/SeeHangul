@@ -38,14 +38,15 @@ SeeHangul/                 the app target
                            SpeechBubble, StripePattern, PrimaryCapsuleButtonStyle,
                            SecondaryCapsuleButtonStyle, AuthField,
                            OnboardingProgress, PasswordStrengthMeter,
-                           ProviderCapsuleButton, GoogleGlyph
+                           ProviderCapsuleButton, GoogleGlyph, TabBar,
+                           DailyGoalRing
   DesignSystem/            Theme.swift — colors, fonts, shadows
   Model/                   pure data and logic — Word, WordCatalog, Hangul,
                            SessionResult, Credentials, SocialCredential, PKCE,
                            GoogleOAuth
   Screens/                 views only — SignIn, Register, Onboarding (container,
-                           Intro, Gesture, Goal), HomePlaceholder, CameraScan,
-                           ScanResultSheet, Reward
+                           Intro, Gesture, Goal), MainTab, Home, ComingSoon,
+                           CameraScan, ScanResultSheet, Reward
   Services/                SpeechPlayer, EveningNudge, AppleAuthService,
                            GoogleAuthService, AuthConfig
   State/                   observable state — AppState, AccountModel,

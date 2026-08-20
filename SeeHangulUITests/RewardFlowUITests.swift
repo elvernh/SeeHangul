@@ -22,6 +22,7 @@ final class RewardFlowUITests: XCTestCase {
 
     func testFinishingASessionShowsTheReward() throws {
         let app = launch()
+        app.buttons["Practice"].tap()
         app.buttons["Finish a practice session"].tap()
 
         XCTAssertTrue(app.staticTexts["잘했어요!"].waitForExistence(timeout: 4))
@@ -36,12 +37,14 @@ final class RewardFlowUITests: XCTestCase {
 
     func testSeeYourAlbumDismissesTheReward() throws {
         let app = launch()
+        app.buttons["Practice"].tap()
         app.buttons["Finish a practice session"].tap()
         XCTAssertTrue(app.staticTexts["잘했어요!"].waitForExistence(timeout: 4))
 
         app.buttons["See your album"].tap()
 
-        XCTAssertTrue(app.buttons["Open camera"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["Finish a practice session"].waitForExistence(timeout: 4),
+                      "Dismissing the reward returns to the tab it was raised from")
         XCTAssertFalse(app.staticTexts["잘했어요!"].exists)
     }
 }

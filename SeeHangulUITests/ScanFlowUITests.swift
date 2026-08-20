@@ -18,10 +18,11 @@ final class ScanFlowUITests: XCTestCase {
         app.launchArguments = ["-uiTestingSkipOnboarding", "-uiTestingResetAlbum", "-uiTestingSlowMascotMoment"]
         app.launch()
 
-        XCTAssertTrue(app.staticTexts["0 of 5 objects today · 0 XP · 0 in your album"].waitForExistence(timeout: 15),
-                      "A reset album should start empty")
+        XCTAssertTrue(goalRing(in: app, reads: "0 of").waitForExistence(timeout: 15),
+                      "A reset album should start the day at zero")
+        attachScreenshot(named: "00-home-empty")
 
-        app.buttons["Open camera"].tap()
+        app.buttons["Scan"].tap()
         allowCameraAccessIfAsked()
 
         let shutter = app.otherElements["Shutter"]
@@ -50,8 +51,15 @@ final class ScanFlowUITests: XCTestCase {
 
         saveButton.tap()
 
-        XCTAssertTrue(app.staticTexts["1 of 5 objects today · 5 XP · 1 in your album"].waitForExistence(timeout: 6),
-                      "Saving should add the word, +1 to today, and +5 XP")
+        // The camera stays up behind its toast, so close it before reading Home.
+        app.buttons["Back"].tap()
+
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 8),
+                      "Closing the camera should land back on the tab bar")
+        XCTAssertTrue(goalRing(in: app, reads: "1 of").exists,
+                      "Saving should count towards today's goal")
+        XCTAssertTrue(app.staticTexts["의자"].exists,
+                      "The saved word should join the review rail")
         attachScreenshot(named: "04-after-save")
     }
 
@@ -60,7 +68,7 @@ final class ScanFlowUITests: XCTestCase {
         app.launchArguments = ["-uiTestingSkipOnboarding", "-uiTestingResetAlbum"]
         app.launch()
 
-        app.buttons["Open camera"].tap()
+        app.buttons["Scan"].tap()
         allowCameraAccessIfAsked()
 
         let shutter = app.otherElements["Shutter"]
@@ -72,6 +80,14 @@ final class ScanFlowUITests: XCTestCase {
         XCTAssertFalse(saveButton.waitForExistence(timeout: 3), "A short hold must not capture")
         XCTAssertTrue(app.staticTexts["HOLD THE SHUTTER ON ANY OBJECT"].waitForExistence(timeout: 5),
                       "The viewfinder should be back to its idle prompt")
+    }
+
+    /// Home's goal ring is one accessibility element reading "n of m objects
+    /// today". The goal itself is whatever the last run chose, so only the
+    /// count is asserted.
+    private func goalRing(in app: XCUIApplication, reads prefix: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", prefix + " ")).firstMatch
     }
 
     /// The camera prompt is a SpringBoard alert, not one of the app's own.

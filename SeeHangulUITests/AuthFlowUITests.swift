@@ -29,7 +29,7 @@ final class AuthFlowUITests: XCTestCase {
         XCTAssertTrue(signIn.isEnabled, "A valid email and a password should enable Sign in")
         signIn.tap()
 
-        XCTAssertTrue(app.buttons["Open camera"].waitForExistence(timeout: 15),
+        XCTAssertTrue(app.buttons["Scan"].waitForExistence(timeout: 15),
                       "Signing in should skip onboarding and land on Home")
     }
 

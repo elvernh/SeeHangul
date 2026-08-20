@@ -2,6 +2,18 @@
 
 Notable changes to SeeHangul. Newest first.
 
+## 2026-08-20 — Home and the tab bar
+
+`Screens/HomeView.swift` replaces the placeholder: the day kicker and greeting, the daily goal card with the 96pt progress ring, the streak and XP cards, the due-for-review rail and the Ssiat nap card. Built to the `2a` Home frame with turn 4's redundancy pass applied — no scan card, and the practice link is a plain count.
+
+- `Components/TabBar.swift` — Home, Album, Scan, Practice, Me. The handoff draws the four side items as bare geometry; these are SF Symbols at the same 20pt with the same Figtree 700 labels and active/inactive colours. Scan is the raised 64pt `accent` circle, lifted with negative padding rather than an offset so its tap area follows its drawing.
+- `Screens/MainTabView.swift` is the signed-in shell. Scan is not a tab: it raises the camera over whatever is showing.
+- `Components/DailyGoalRing.swift` — the ring, punched out in the card colour.
+- `Screens/ComingSoonView.swift` stands behind Album, Practice and Me until those screens exist. Practice carries the demo-session action that used to sit on the home placeholder.
+- `HomePlaceholderView` is gone; the UI tests now reach the camera through the tab bar and read Home through the goal ring.
+
+Whole suite: 50 tests, all passing.
+
 ## 2026-08-20 — Apple and Google sign-in
 
 Both providers on the sign-in screen now work. No backend and no third-party SDK: a provider vouches for the learner, `AccountModel` records who they are on this device.

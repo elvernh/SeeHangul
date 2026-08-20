@@ -48,9 +48,9 @@ ScanFlowModel ──► CameraSession.capture()  ──► UIImage
 
 ## Entry points
 
-`SeeHangulApp` registers the bundled fonts, then shows `RootView`. `RootView` is only a router: `AccountModel.isSignedIn` and `hasCompletedOnboarding` decide between auth, onboarding and home, owns the single `AppState` and `AccountModel` instances, injects them with `.environment(...)`, and presents the modal flows — `CameraScanView` and `RewardView` — as full-screen covers. It holds no layout of its own; `HomePlaceholderView` is a real screen in `Screens/`.
+`SeeHangulApp` registers the bundled fonts, then shows `RootView`. `RootView` is only a router: `AccountModel.isSignedIn` and `hasCompletedOnboarding` decide between auth, onboarding and home, owns the single `AppState` and `AccountModel` instances, injects them with `.environment(...)`, and presents the modal flows — `CameraScanView` and `RewardView` — as full-screen covers. It holds no layout of its own; the signed-in shell is `MainTabView`, which owns the tab selection and puts `TabBar` under whichever screen is showing.
 
-Until Practice (screen 7) exists, the home placeholder raises the reward screen with `SessionResult.demo` so the flow is reachable and testable. Replace that call with the real session result when the quiz lands.
+Until Practice (screen 7) exists, its tab shows `ComingSoonView` with a single action that raises the reward screen with `SessionResult.demo`, so the flow stays reachable and testable. Replace that action with the real quiz when it lands.
 
 ## Folder rules
 

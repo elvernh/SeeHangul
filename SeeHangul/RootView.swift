@@ -22,7 +22,7 @@ struct RootView: View {
             } else if !account.hasCompletedOnboarding {
                 OnboardingView(onFinish: account.completeOnboarding)
             } else {
-                HomePlaceholderView(
+                MainTabView(
                     onOpenCamera: { isScanning = true },
                     onFinishSession: { reward = .demo }
                 )

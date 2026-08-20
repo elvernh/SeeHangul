@@ -1,6 +1,6 @@
 # Roadmap
 
-Thirteen screens are designed in `Design/handoff/SeeHangul.dc.html` (build from turn 4, turn 3 and turn 2 — `4a`, `3a`, `3b`, `2a`; turn 1 is a dead palette). Eight exist.
+Thirteen screens are designed in `Design/handoff/SeeHangul.dc.html` (build from turn 4, turn 3 and turn 2 — `4a`, `3a`, `3b`, `2a`; turn 1 is a dead palette). Nine exist, plus the tab bar shell.
 
 | # | Screen | Status | File |
 | --- | --- | --- | --- |
@@ -9,7 +9,7 @@ Thirteen screens are designed in `Design/handoff/SeeHangul.dc.html` (build from 
 | 1 | Onboarding 1 — meet Ssiat | done | `Screens/OnboardingIntroView.swift` |
 | 1b | Onboarding 2 — hold, don't tap | done | `Screens/OnboardingGestureView.swift` |
 | 1c | Onboarding 3 — daily goal | done | `Screens/OnboardingGoalView.swift` |
-| 2 | Home (daily streak) | **stub** — `Screens/HomePlaceholderView.swift` | — |
+| 2 | Home (daily streak) | done | `Screens/HomeView.swift` |
 | 3 | Camera scanning | done | `Screens/CameraScanView.swift` |
 | 4 | Scan result card | done | `Screens/ScanResultSheet.swift` |
 | 5 | Album (object dictionary) | not started | — |

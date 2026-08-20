@@ -45,7 +45,9 @@ final class OnboardingFlowUITests: XCTestCase {
 
         app.buttons["Start learning"].tap()
 
-        XCTAssertTrue(app.staticTexts["0 of 8 objects today · 0 XP · 0 in your album"].waitForExistence(timeout: 15),
+        XCTAssertTrue(app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@", "0 of 8 objects today")).firstMatch
+            .waitForExistence(timeout: 15),
                       "Home should count against the goal chosen in onboarding")
     }
 
