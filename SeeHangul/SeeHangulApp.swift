@@ -9,9 +9,13 @@ import SwiftUI
 
 @main
 struct SeeHangulApp: App {
+    init() {
+        FontRegistry.registerBundledFonts()
+    }
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
         }
     }
 }

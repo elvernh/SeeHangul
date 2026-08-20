@@ -1,0 +1,95 @@
+//
+//  Theme.swift
+//  SeeHangul
+//
+//  Organic design system tokens. Source of truth:
+//  Design/handoff/styles.css
+//
+
+import SwiftUI
+import UIKit
+
+// MARK: - Color
+
+/// Xcode generates a `Color` symbol per colorset (`.bg`, `.accent`, `.accent200`, …).
+/// These aliases give the two-voice tokens names that read at the call site.
+extension Color {
+    /// `text` — body, headings, and the dark screen ground.
+    static let ink = Color.text
+    /// `accent` — the primary warm voice.
+    static let brand = Color.accent
+
+    /// `accent-2` — the sage second voice.
+    static let sage = Color.accent2
+    static let sage300 = Color.accent2300
+    static let sage400 = Color.accent2400
+    static let sage700 = Color.accent2700
+    static let sage800 = Color.accent2800
+}
+
+// MARK: - Typography
+
+enum AppFont {
+    /// Display / headings.
+    static func display(_ size: CGFloat) -> Font {
+        Font(cascading(base: "Caprasimo-Regular", size: size))
+    }
+
+    /// Korean strings, every size.
+    static func hangul(_ size: CGFloat) -> Font {
+        .custom("Jua-Regular", size: size)
+    }
+
+    /// UI / body.
+    static func ui(_ size: CGFloat, _ weight: UIWeight = .regular) -> Font {
+        Font(cascading(base: weight.postScriptName, size: size))
+    }
+
+    enum UIWeight {
+        case regular, medium, semibold, bold
+
+        var postScriptName: String {
+            switch self {
+            case .regular: "Figtree-Regular"
+            case .medium: "Figtree-Medium"
+            case .semibold: "Figtree-SemiBold"
+            case .bold: "Figtree-Bold"
+            }
+        }
+    }
+
+    /// Neither Caprasimo nor Figtree carries Hangul, so both fall back to Jua.
+    /// That keeps a mixed string like "안녕, Mira" correct inside one `Text`.
+    private static func cascading(base: String, size: CGFloat) -> UIFont {
+        let fallback = UIFont(name: "Jua-Regular", size: size) ?? .systemFont(ofSize: size)
+        let descriptor = UIFontDescriptor(name: base, size: size)
+            .addingAttributes([.cascadeList: [fallback.fontDescriptor]])
+        return UIFont(descriptor: descriptor, size: size)
+    }
+}
+
+/// Bundled fonts are registered at launch, so no `UIAppFonts` entry is needed
+/// in the generated Info.plist.
+enum FontRegistry {
+    static func registerBundledFonts() {
+        guard let urls = Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) else { return }
+        for url in urls {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+    }
+}
+
+// MARK: - Elevation
+
+extension View {
+    /// `0 8px 24px rgba(32,30,29,.07)` — cards on the ground.
+    func cardShadow() -> some View {
+        shadow(color: Color.ink.opacity(0.07), radius: 12, x: 0, y: 8)
+    }
+
+    /// `0 6px 18px rgba(143,78,35,.28)` — warm accent-tinted button shadow.
+    func accentButtonShadow() -> some View {
+        shadow(color: Color(red: 143 / 255, green: 78 / 255, blue: 35 / 255).opacity(0.28),
+               radius: 9, x: 0, y: 6)
+    }
+}

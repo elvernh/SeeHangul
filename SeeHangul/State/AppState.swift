@@ -1,0 +1,117 @@
+//
+//  AppState.swift
+//  SeeHangul
+//
+//  The persisted state the prototype describes. Album membership, the daily
+//  count and XP all move together when a word is saved.
+//
+
+import Foundation
+import Observation
+import UIKit
+
+@Observable
+final class AppState {
+    /// The learner's album. Drives quiz content, the album count and "Already saved".
+    private(set) var savedWords: [Word] = []
+    /// 0–`dailyGoal`: the daily goal ring and the streak's safety.
+    private(set) var todayCount: Int = 0
+    private(set) var xp: Int = 0
+    var streakDays: Int = 12
+    var bestStreak: Int = 19
+
+    /// Global, toggled from the camera pill and from Profile. Hides every
+    /// romanization line when off.
+    var romanizationEnabled: Bool {
+        didSet { defaults.set(romanizationEnabled, forKey: Key.romanization) }
+    }
+
+    /// Objects a day the streak is measured against. Chosen in onboarding 3,
+    /// editable from Profile. Only the three designed values are offered.
+    var dailyGoal: Int {
+        didSet { defaults.set(dailyGoal, forKey: Key.dailyGoal) }
+    }
+
+    /// One local reminder at 20:00 when the goal is still short.
+    var eveningNudgeEnabled: Bool {
+        didSet { defaults.set(eveningNudgeEnabled, forKey: Key.eveningNudge) }
+    }
+
+    /// The values onboarding 3 offers.
+    static let dailyGoalOptions = [3, 5, 8]
+    static let defaultDailyGoal = 5
+
+    var level: Int { xp / 100 + 1 }
+
+    /// XP awarded for saving a scanned word.
+    static let saveReward = 5
+
+    private let defaults: UserDefaults
+    private let store: ScanStore
+
+    init(defaults: UserDefaults = .standard,
+         store: ScanStore = ScanStore(),
+         resettingStore: Bool = false) {
+        self.defaults = defaults
+        self.store = store
+        if resettingStore { store.reset() }
+        self.romanizationEnabled = defaults.object(forKey: Key.romanization) as? Bool ?? true
+        self.dailyGoal = defaults.object(forKey: Key.dailyGoal) as? Int ?? Self.defaultDailyGoal
+        self.eveningNudgeEnabled = defaults.object(forKey: Key.eveningNudge) as? Bool ?? true
+
+        let snapshot = store.load()
+        self.savedWords = snapshot.words
+        self.xp = snapshot.xp
+        self.todayCount = snapshot.isToday ? snapshot.todayCount : 0
+        self.streakDays = max(1, snapshot.streakDays)
+        self.bestStreak = max(snapshot.bestStreak, streakDays)
+    }
+
+    func isSaved(_ word: Word) -> Bool {
+        savedWords.contains { $0.hangul == word.hangul }
+    }
+
+    /// Saving a scan: +5 XP, daily count +1, and the word joins the album.
+    /// Re-scanning a word already in the album changes nothing.
+    @discardableResult
+    func save(_ word: Word, photo: UIImage?) -> Bool {
+        guard !isSaved(word) else { return false }
+
+        var stored = word
+        stored.scannedAt = .now
+        stored.photoRef = photo.flatMap { store.writePhoto($0, for: word.hangul) }
+
+        savedWords.insert(stored, at: 0)
+        todayCount = min(dailyGoal, todayCount + 1)
+        xp += Self.saveReward
+        persist()
+        return true
+    }
+
+    /// End of a practice session: XP lands in one go, per the prototype's scoring.
+    /// A session the learner got something right keeps the streak alive.
+    func finish(_ session: SessionResult) {
+        guard session.xpEarned > 0 else { return }
+        xp += session.xpEarned
+        persist()
+    }
+
+    func photo(for word: Word) -> UIImage? {
+        word.photoRef.flatMap(store.readPhoto)
+    }
+
+    private func persist() {
+        store.save(.init(words: savedWords,
+                         xp: xp,
+                         todayCount: todayCount,
+                         streakDays: streakDays,
+                         bestStreak: bestStreak,
+                         day: Calendar.current.startOfDay(for: .now)))
+    }
+
+    private enum Key {
+        static let romanization = "romanizationEnabled"
+        static let dailyGoal = "dailyGoal"
+        static let eveningNudge = "eveningNudgeEnabled"
+    }
+}

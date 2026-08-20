@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics><link rel="stylesheet" href="styles.css"><meta name="design_doc_mode" content="canvas"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Caprasimo&family=Figtree:wght@400;500;600;700;800&family=Jua&display=swap" rel="stylesheet"><style>body{margin:0;background:#EFE7DA;font-family:'DM Sans',system-ui,sans-serif}a{color:#E8552F}a:hover{color:#C43F1D}.dv-turn{padding:40px 44px 32px;border-bottom:1px solid rgba(0,0,0,.08);scroll-margin-top:16px}.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 20px}.dv-tid{font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#17161F;color:#fff;border-radius:4px;text-decoration:none}.dv-tname{font:600 13px/1.2 'DM Sans',system-ui,sans-serif;color:#17161F}.dv-opts{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}.dv-opt{flex:none;display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px}.dv-oid{font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:rgba(0,0,0,.08);color:#17161F;border-radius:5px;text-decoration:none}.dv-olabel{display:flex;align-items:baseline;gap:8px;font:400 11px/1.3 'DM Sans',system-ui,sans-serif;color:rgba(0,0,0,.55)}.dv-card{max-width:100%;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}.dv-opt:target .dv-oid{background:#E8552F;color:#fff}.dv-next{margin:22px 0 0;font:12px/1.5 'DM Sans',system-ui,sans-serif;color:rgba(0,0,0,.5)}</style></helmet>
+
+<section class="dv-turn" id="t4">
+<div class="dv-thd"><a class="dv-tid" href="#t4">4</a><span class="dv-tname">Auth, the three onboarding screens, and a redundancy pass on navigation</span></div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="4a">
+<div class="dv-olabel"><a class="dv-oid" href="#4a">4a</a>What changed — all of it is live in <a class="dv-oid" href="#2a">2a</a></div>
+<div class="dv-card" style="width:400px;padding:28px 26px 30px;background:var(--color-text)">
+<div style="font:400 26px/1.1 Caprasimo,Georgia,serif;color:var(--color-neutral-100)">Four new screens</div>
+<div style="height:14px"></div>
+<div style="font:400 12.5px/1.6 Figtree,system-ui,sans-serif;color:rgba(249,244,237,.72)">The three dots were a promise, so here is what fills them. Auth sits <em>before</em> onboarding — asking for the camera makes no sense until we know who is scanning.</div>
+<div style="height:22px"></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;gap:12px">
+<div style="width:26px;height:26px;flex:none;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);font:700 12px/26px Figtree,sans-serif;text-align:center">1</div>
+<div style="font:400 12.5px/1.5 Figtree,system-ui,sans-serif;color:rgba(249,244,237,.8)"><b style="color:var(--color-neutral-100)">Sign in</b> — the entry point. Email, Apple, Google, and a route to register.</div>
+</div>
+<div style="display:flex;gap:12px">
+<div style="width:26px;height:26px;flex:none;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);font:700 12px/26px Figtree,sans-serif;text-align:center">2</div>
+<div style="font:400 12.5px/1.5 Figtree,system-ui,sans-serif;color:rgba(249,244,237,.8)"><b style="color:var(--color-neutral-100)">Register</b> — name, email, password with a strength bar, and the on-device privacy line where it actually matters.</div>
+</div>
+<div style="display:flex;gap:12px">
+<div style="width:26px;height:26px;flex:none;border-radius:999px;background:var(--color-accent-2);color:var(--color-text);font:700 12px/26px Figtree,sans-serif;text-align:center">3</div>
+<div style="font:400 12.5px/1.5 Figtree,system-ui,sans-serif;color:rgba(249,244,237,.8)"><b style="color:var(--color-neutral-100)">Onboarding 1 — meet Ssiat.</b> What the app is, in one sentence.</div>
+</div>
+<div style="display:flex;gap:12px">
+<div style="width:26px;height:26px;flex:none;border-radius:999px;background:var(--color-accent-2);color:var(--color-text);font:700 12px/26px Figtree,sans-serif;text-align:center">4</div>
+<div style="font:400 12.5px/1.5 Figtree,system-ui,sans-serif;color:rgba(249,244,237,.8)"><b style="color:var(--color-neutral-100)">Onboarding 2 — hold, don’t tap.</b> Teaches the one gesture the app depends on, then asks for the camera. Permission prompts land better after the reason.</div>
+</div>
+<div style="display:flex;gap:12px">
+<div style="width:26px;height:26px;flex:none;border-radius:999px;background:var(--color-accent-2);color:var(--color-text);font:700 12px/26px Figtree,sans-serif;text-align:center">5</div>
+<div style="font:400 12.5px/1.5 Figtree,system-ui,sans-serif;color:rgba(249,244,237,.8)"><b style="color:var(--color-neutral-100)">Onboarding 3 — daily goal.</b> 3 / 5 / 8 objects, plus the evening nudge. The streak needs a number the user chose themselves.</div>
+</div>
+</div>
+<div style="height:26px;border-top:1px solid rgba(249,244,237,.14);margin-top:26px"></div>
+<div style="font:400 22px/1.15 Caprasimo,Georgia,serif;color:var(--color-neutral-100)">Redundancy pass</div>
+<div style="height:14px"></div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="background:rgba(249,244,237,.07);border-radius:20px;padding:15px 17px">
+<div style="font:700 12px/1.3 Figtree,system-ui,sans-serif;color:var(--color-accent-200)">Removed: the “Scan something new” card on Home</div>
+<div style="height:6px"></div>
+<div style="font:400 12px/1.5 Figtree,system-ui,sans-serif;color:rgba(249,244,237,.72)">The raised Scan button in the tab bar is already the loudest thing on screen. Two entry points, one action.</div>
+</div>
+<div style="background:rgba(249,244,237,.07);border-radius:20px;padding:15px 17px">
+<div style="font:700 12px/1.3 Figtree,system-ui,sans-serif;color:var(--color-accent-200)">Demoted: “Practice 3 →” on Home</div>
+<div style="height:6px"></div>
+<div style="font:400 12px/1.5 Figtree,system-ui,sans-serif;color:rgba(249,244,237,.72)">Practice is a tab. The header now reads “3 words” — information the tab bar can’t carry, without a second door to the same room.</div>
+</div>
+<div style="background:rgba(249,244,237,.07);border-radius:20px;padding:15px 17px">
+<div style="font:700 12px/1.3 Figtree,system-ui,sans-serif;color:var(--color-accent-2-300)">Added: the tab bar on the camera screen</div>
+<div style="height:6px"></div>
+<div style="font:400 12px/1.5 Figtree,system-ui,sans-serif;color:rgba(249,244,237,.72)">Glass-dark over the feed, Scan lit. Home is one tap away, so the back chevron went — it did the same job with less clarity. The “TODAY” counter and shutter moved up to clear it.</div>
+</div>
+<div style="background:rgba(249,244,237,.07);border-radius:20px;padding:15px 17px">
+<div style="font:700 12px/1.3 Figtree,system-ui,sans-serif;color:rgba(249,244,237,.5)">Kept deliberately</div>
+<div style="height:6px"></div>
+<div style="font:400 12px/1.5 Figtree,system-ui,sans-serif;color:rgba(249,244,237,.72)">The romanization pill appears on both the camera and in Profile — same setting, but on the camera it’s a live toggle you need mid-scan, not navigation. The nap card stays: it’s Ssiat’s state, not a link.</div>
+</div>
+</div>
+<div style="height:22px"></div>
+<div style="font:400 12px/1.5 Figtree,system-ui,sans-serif;color:rgba(249,244,237,.55)">Practice, Results and Word detail still hide the tab bar — they are focused flows with their own exit.</div>
+</div>
+</div>
+
+</div>
+<p class="dv-next">Try next: “add a forgot-password and email-verify screen” · “make onboarding 2 an animated demo of the hold gesture” · “design the streak-lost state”</p>
+</section>
+
+<section class="dv-turn" id="t3">
+<div class="dv-thd"><a class="dv-tid" href="#t3">3</a><span class="dv-tname">씨앗 (Ssiat) — the mascot, six expressions, five loops, and where it lives in the app</span></div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="3a">
+<div class="dv-olabel"><a class="dv-oid" href="#3a">3a</a>Expression sheet — all six states, animating live</div>
+<div class="dv-card" style="width:640px;padding:32px 30px 34px;background:var(--color-neutral-100)">
+<div style="font:400 34px/1.05 Caprasimo,Georgia,serif;color:var(--color-text)">씨앗 · Ssiat</div>
+<div style="height:10px"></div>
+<div style="font:400 14px/1.55 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.6);max-width:440px;text-wrap:pretty">A seed with a sprout — the thing that grows every time you name an object. Built from soft circles so it holds up at 40px in a toast and at 240px on the results screen. Terracotta body, sage sprout, no outline.</div>
+<div style="height:26px"></div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px">
+<div style="background:var(--color-bg);border-radius:26px;padding:18px 14px 16px;text-align:center">
+<dc-import name="Mascot" expression="happy" anim="bob" px="140" hint-size="140px,140px"></dc-import>
+<div style="font:700 12px/1 Figtree,sans-serif;color:var(--color-text)">Happy · idle</div>
+<div style="height:6px"></div>
+<div style="font:400 11px/1.4 Figtree,sans-serif;color:rgba(32,30,29,.5)">home, album, toasts</div>
+</div>
+<div style="background:var(--color-bg);border-radius:26px;padding:18px 14px 16px;text-align:center">
+<dc-import name="Mascot" expression="curious" anim="lean" px="140" hint-size="140px,140px"></dc-import>
+<div style="font:700 12px/1 Figtree,sans-serif;color:var(--color-text)">Curious · leaning</div>
+<div style="height:6px"></div>
+<div style="font:400 11px/1.4 Figtree,sans-serif;color:rgba(32,30,29,.5)">camera searching for an object</div>
+</div>
+<div style="background:var(--color-bg);border-radius:26px;padding:18px 14px 16px;text-align:center">
+<dc-import name="Mascot" expression="excited" anim="jump" px="140" hint-size="140px,140px"></dc-import>
+<div style="font:700 12px/1 Figtree,sans-serif;color:var(--color-text)">Excited · jumping</div>
+<div style="height:6px"></div>
+<div style="font:400 11px/1.4 Figtree,sans-serif;color:rgba(32,30,29,.5)">new word found, correct answer</div>
+</div>
+<div style="background:var(--color-bg);border-radius:26px;padding:18px 14px 16px;text-align:center">
+<dc-import name="Mascot" expression="proud" anim="breathe" px="140" hint-size="140px,140px"></dc-import>
+<div style="font:700 12px/1 Figtree,sans-serif;color:var(--color-text)">Proud · arms up</div>
+<div style="height:6px"></div>
+<div style="font:400 11px/1.4 Figtree,sans-serif;color:rgba(32,30,29,.5)">session finished, badge earned</div>
+</div>
+<div style="background:var(--color-bg);border-radius:26px;padding:18px 14px 16px;text-align:center">
+<dc-import name="Mascot" expression="sleepy" anim="breathe" px="140" hint-size="140px,140px"></dc-import>
+<div style="font:700 12px/1 Figtree,sans-serif;color:var(--color-text)">Sleepy · zzz</div>
+<div style="height:6px"></div>
+<div style="font:400 11px/1.4 Figtree,sans-serif;color:rgba(32,30,29,.5)">streak about to lapse, empty album</div>
+</div>
+<div style="background:var(--color-bg);border-radius:26px;padding:18px 14px 16px;text-align:center">
+<dc-import name="Mascot" expression="oops" anim="none" px="140" hint-size="140px,140px"></dc-import>
+<div style="font:700 12px/1 Figtree,sans-serif;color:var(--color-text)">Oops · still</div>
+<div style="height:6px"></div>
+<div style="font:400 11px/1.4 Figtree,sans-serif;color:rgba(32,30,29,.5)">wrong answer, nothing recognised</div>
+</div>
+</div>
+<div style="height:26px"></div>
+<div style="display:flex;align-items:center;gap:22px;background:var(--color-accent-200);border-radius:26px;padding:18px 22px">
+<dc-import name="Mascot" expression="happy" anim="bob" wave="{{ true }}" px="96" hint-size="96px,96px"></dc-import>
+<div style="flex:1">
+<div style="font:400 19px/1.25 Caprasimo,Georgia,serif;color:var(--color-accent-700)">Waving variant</div>
+<div style="height:7px"></div>
+<div style="font:400 12.5px/1.5 Figtree,sans-serif;color:rgba(143,78,35,.85)">Loops: bob (idle), breathe (calm), jump (reward), lean (scanning), pop (entrance). The right arm waves on top of any of them — used once, on first launch.</div>
+</div>
+</div>
+<div style="height:20px"></div>
+<div style="display:flex;align-items:flex-end;gap:20px">
+<dc-import name="Mascot" expression="happy" anim="none" px="40" hint-size="40px,40px"></dc-import>
+<dc-import name="Mascot" expression="happy" anim="none" px="64" hint-size="64px,64px"></dc-import>
+<dc-import name="Mascot" expression="happy" anim="none" px="96" hint-size="96px,96px"></dc-import>
+<div style="font:400 12px/1.5 Figtree,sans-serif;color:rgba(32,30,29,.5);padding-bottom:8px">40 / 64 / 96px — the sprout survives, the pupils stop reading below 40px, so use the plain seed for anything smaller.</div>
+</div>
+</div>
+</div>
+
+<div class="dv-opt" id="3b">
+<div class="dv-olabel"><a class="dv-oid" href="#3b">3b</a>In the app — onboarding, coach card, camera, reward</div>
+<div class="dv-card" style="width:max-content;padding:18px;background:var(--color-surface)">
+<div style="display:flex;gap:18px">
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ false }}" hint-size="402px,874px">
+<div style="height:100%;background:var(--color-bg);display:flex;flex-direction:column;padding:82px 26px 30px;font-family:Figtree,system-ui,sans-serif">
+<div style="display:flex;gap:6px">
+<div style="width:26px;height:6px;border-radius:999px;background:var(--color-accent)"></div>
+<div style="width:26px;height:6px;border-radius:999px;background:rgba(32,30,29,.14)"></div>
+<div style="width:26px;height:6px;border-radius:999px;background:rgba(32,30,29,.14)"></div>
+</div>
+<div style="flex:1;display:flex;align-items:center;justify-content:center">
+<div style="position:relative;width:280px;height:280px;display:flex;align-items:center;justify-content:center">
+<div style="position:absolute;inset:14px;border-radius:999px;background:var(--color-accent-200)"></div>
+<dc-import name="Mascot" expression="happy" anim="bob" wave="{{ true }}" px="240" hint-size="240px,240px"></dc-import>
+</div>
+</div>
+<div style="font:400 40px/1.06 Caprasimo,Georgia,serif;color:var(--color-text)">안녕! I’m Ssiat.</div>
+<div style="height:12px"></div>
+<div style="font:400 15px/1.55 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.6);max-width:290px;text-wrap:pretty">Point your camera at anything around you. I’ll tell you its Korean name, keep it in your album, and grow a little every time you learn one.</div>
+<div style="height:26px"></div>
+<div style="padding:19px;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);text-align:center;font:700 16px/1 Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(143,78,35,.28)">Nice to meet you</div>
+</div>
+</x-import>
+
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ false }}" hint-size="402px,874px">
+<div style="height:100%;background:var(--color-bg);overflow:auto;font-family:Figtree,system-ui,sans-serif">
+<div style="padding:78px 24px 0">
+<div style="font:600 12px/1 Figtree,sans-serif;color:rgba(32,30,29,.45);letter-spacing:.06em">TUESDAY · DAY 12</div>
+<div style="height:8px"></div>
+<div style="font:400 32px/1.1 Caprasimo,Georgia,serif;color:var(--color-text)">안녕, Mira</div>
+</div>
+<div style="padding:20px 24px 0">
+<div style="position:relative;background:var(--color-neutral-100);border-radius:30px;padding:22px 22px 22px 156px;box-shadow:0 8px 24px rgba(32,30,29,.07);min-height:118px">
+<div style="position:absolute;left:6px;bottom:0">
+<dc-import name="Mascot" expression="curious" anim="lean" px="128" hint-size="128px,128px"></dc-import>
+</div>
+<div style="font:400 19px/1.3 Caprasimo,Georgia,serif;color:var(--color-text)">Three to go</div>
+<div style="height:8px"></div>
+<div style="font:400 13px/1.45 Figtree,sans-serif;color:rgba(32,30,29,.58)">Your desk alone has four words you haven’t met. Want to start there?</div>
+</div>
+</div>
+<div style="padding:16px 24px 0;display:flex;gap:12px">
+<div style="flex:1;background:var(--color-accent-2);border-radius:24px;padding:16px 18px">
+<div style="font:400 26px/1 Caprasimo,Georgia,serif;color:var(--color-bg)">12</div>
+<div style="height:4px"></div>
+<div style="font:600 11px/1.3 Figtree,sans-serif;color:rgba(245,234,216,.8)">day streak</div>
+</div>
+<div style="flex:1;background:var(--color-neutral-100);border-radius:24px;padding:16px 18px">
+<div style="font:400 26px/1 Caprasimo,Georgia,serif;color:var(--color-text)">340</div>
+<div style="height:4px"></div>
+<div style="font:600 11px/1.3 Figtree,sans-serif;color:rgba(32,30,29,.5)">XP · level 4</div>
+</div>
+</div>
+<div style="padding:22px 24px 0">
+<div style="position:relative;overflow:hidden;background:var(--color-text);border-radius:28px;padding:24px">
+<div style="position:absolute;right:-30px;bottom:-40px;width:150px;height:150px;border-radius:999px;background:rgba(198,113,57,.35)"></div>
+<div style="position:relative;font:400 24px/1.15 Caprasimo,Georgia,serif;color:var(--color-bg);max-width:210px">Scan something new</div>
+<div style="height:8px"></div>
+<div style="position:relative;font:400 13px/1.45 Figtree,sans-serif;color:rgba(245,234,216,.62);max-width:210px">Hold on any object for a second. Works offline.</div>
+<div style="height:18px"></div>
+<div style="position:relative;display:inline-flex;padding:12px 18px;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);font:700 13px/1 Figtree,sans-serif">Open camera</div>
+</div>
+</div>
+<div style="padding:26px 24px 30px">
+<div style="display:flex;align-items:center;gap:14px;border:2px dashed rgba(32,30,29,.16);border-radius:26px;padding:14px 18px">
+<dc-import name="Mascot" expression="sleepy" anim="breathe" px="72" hint-size="72px,72px"></dc-import>
+<div style="font:500 13px/1.45 Figtree,sans-serif;color:rgba(32,30,29,.5)">Ssiat naps if you skip a day. Streaks keep it awake.</div>
+</div>
+</div>
+</div>
+</x-import>
+
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="position:relative;height:100%;background:var(--color-text);overflow:hidden;font-family:Figtree,system-ui,sans-serif">
+<div style="position:absolute;inset:0;background:repeating-linear-gradient(115deg,#332E27 0 14px,#2B2721 14px 28px)"></div>
+<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 38%,transparent 118px,rgba(24,22,20,.84) 200px)"></div>
+<div style="position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);width:250px;height:250px;border-radius:999px;border:3px solid rgba(245,234,216,.2)"></div>
+<div style="position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center">
+<div style="font:400 54px/1 Jua,sans-serif;color:var(--color-bg)">의자</div>
+<div style="height:8px"></div>
+<div style="font:600 13px/1.3 Figtree,sans-serif;color:var(--color-accent-200)">ui-ja</div>
+<div style="font:400 15px/1.3 Figtree,sans-serif;color:rgba(245,234,216,.6)">chair</div>
+</div>
+<div style="position:absolute;left:0;right:0;bottom:200px;text-align:center;font:400 10px/1 ui-monospace,Menlo,monospace;color:rgba(245,234,216,.26);letter-spacing:.14em">CAMERA FEED — PLACEHOLDER</div>
+<div style="position:absolute;left:18px;bottom:132px">
+<dc-import name="Mascot" expression="excited" anim="jump" px="112" hint-size="112px,112px"></dc-import>
+</div>
+<div style="position:absolute;left:126px;right:24px;bottom:168px;background:var(--color-bg);border-radius:22px 22px 22px 6px;padding:14px 16px">
+<div style="font:700 13px/1.35 Figtree,sans-serif;color:var(--color-text)">Found one! Save it before it gets away.</div>
+</div>
+<div style="position:absolute;left:24px;right:24px;bottom:44px;display:flex;align-items:center;gap:16px">
+<div style="flex:1;background:rgba(245,234,216,.12);backdrop-filter:blur(12px);border-radius:22px;padding:14px 18px">
+<div style="font:600 10px/1 Figtree,sans-serif;color:rgba(245,234,216,.5);letter-spacing:.1em">TODAY</div>
+<div style="height:6px"></div>
+<div style="font:700 13px/1 Figtree,sans-serif;color:var(--color-bg)">3 of 5 objects</div>
+</div>
+<div style="width:80px;height:80px;flex:none;border-radius:999px;background:rgba(245,234,216,.22);display:flex;align-items:center;justify-content:center">
+<div style="width:58px;height:58px;border-radius:999px;background:var(--color-bg)"></div>
+</div>
+</div>
+</div>
+</x-import>
+
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;background:var(--color-accent);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 32px;text-align:center;font-family:Figtree,system-ui,sans-serif">
+<div style="position:relative;width:250px;height:250px;display:flex;align-items:center;justify-content:center">
+<div style="position:absolute;inset:16px;border-radius:999px;background:rgba(245,234,216,.2)"></div>
+<dc-import name="Mascot" expression="proud" anim="jump" px="220" hint-size="220px,220px"></dc-import>
+<div style="position:absolute;right:-4px;bottom:14px;padding:11px 15px;border-radius:999px;background:var(--color-accent-2);color:var(--color-bg);font:700 12px/1 Figtree,sans-serif">+30 XP</div>
+</div>
+<div style="height:10px"></div>
+<div style="font:400 36px/1.1 Jua,sans-serif;color:var(--color-neutral-100)">잘했어요!</div>
+<div style="height:8px"></div>
+<div style="font:400 26px/1.15 Caprasimo,Georgia,serif;color:var(--color-neutral-100)">Clean sweep</div>
+<div style="height:10px"></div>
+<div style="font:400 14px/1.5 Figtree,sans-serif;color:rgba(255,249,238,.82);max-width:260px">Three of three right, and Ssiat grew a new leaf. Tomorrow’s pile is smaller.</div>
+<div style="height:22px"></div>
+<div style="display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:999px;background:rgba(32,30,29,.22)">
+<div style="width:26px;height:26px;border-radius:999px;background:var(--color-bg);color:var(--color-accent);font:400 15px/26px Jua,sans-serif;text-align:center">한</div>
+<div style="font:700 12px/1 Figtree,sans-serif;color:var(--color-neutral-100)">New sticker: Kitchen 5/5</div>
+</div>
+<div style="height:26px"></div>
+<div style="align-self:stretch;padding:18px;border-radius:999px;background:var(--color-neutral-100);color:var(--color-text);text-align:center;font:700 15px/1 Figtree,sans-serif">See your album</div>
+</div>
+</x-import>
+</div>
+</div>
+</div>
+
+</div>
+<p class="dv-next">Try next: “drop Ssiat into <a class="dv-oid" href="#2a">2a</a>’s live prototype” · “give Ssiat a second colourway in sage” · “add a growing-plant progress meter tied to XP”</p>
+</section>
+
+<section class="dv-turn" id="t2">
+<div class="dv-thd"><a class="dv-tid" href="#t2">2</a><span class="dv-tname">On the Organic system — the app itself, point-and-hold scanning, and the variation axes you asked for</span></div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="2a">
+<div class="dv-olabel"><a class="dv-oid" href="#2a">2a</a>Live prototype — thirteen screens. Sign in → onboarding → hold to scan → save → practice. <b>Updated in turn 4.</b></div>
+<div class="dv-card" style="width:max-content;padding:18px;background:var(--color-surface)">
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ p2dark }}" hint-size="402px,874px">
+<div style="position:relative;height:100%;background:var(--color-bg);display:flex;flex-direction:column;overflow:hidden;font-family:Figtree,system-ui,sans-serif">
+
+<sc-if value="{{ p2isSignin }}" hint-placeholder-val="{{ true }}">
+<div style="flex:1;display:flex;flex-direction:column;padding:82px 26px 30px;background:var(--color-bg)">
+<div style="display:flex;align-items:baseline;font:400 30px/1 Caprasimo,Georgia,serif;color:var(--color-text)"><span>S</span><span style="font:400 26px/1 Jua,sans-serif;color:var(--color-accent);padding:0 2px">ㅇㅇ</span><span>Hangul</span></div>
+<div style="height:34px"></div>
+<div style="font:400 34px/1.1 Caprasimo,Georgia,serif;color:var(--color-text)">Welcome back</div>
+<div style="height:10px"></div>
+<div style="font:400 14px/1.5 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.55);max-width:270px">Your album and streak are waiting on this device.</div>
+<div style="height:26px"></div>
+<div style="font:600 11px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.45);letter-spacing:.1em">EMAIL</div>
+<div style="height:9px"></div>
+<input type="email" placeholder="mira@example.com" style="width:100%;box-sizing:border-box;padding:17px 20px;border:none;border-radius:999px;background:var(--color-neutral-100);font:500 15px/1 Figtree,system-ui,sans-serif;color:var(--color-text);outline:none">
+<div style="height:16px"></div>
+<div style="font:600 11px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.45);letter-spacing:.1em">PASSWORD</div>
+<div style="height:9px"></div>
+<input type="password" placeholder="••••••••" style="width:100%;box-sizing:border-box;padding:17px 20px;border:none;border-radius:999px;background:var(--color-neutral-100);font:500 15px/1 Figtree,system-ui,sans-serif;color:var(--color-text);outline:none">
+<div style="height:12px"></div>
+<div style="align-self:flex-end;font:600 12px/1 Figtree,system-ui,sans-serif;color:var(--color-accent-700);cursor:pointer">Forgot password?</div>
+<div style="height:22px"></div>
+<div onClick="{{ p2goHome }}" style="padding:19px;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);text-align:center;font:700 16px/1 Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(143,78,35,.28);cursor:pointer">Sign in</div>
+<div style="height:18px"></div>
+<div style="display:flex;align-items:center;gap:12px">
+<div style="flex:1;height:1px;background:rgba(32,30,29,.12)"></div>
+<div style="font:600 11px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.4)">OR</div>
+<div style="flex:1;height:1px;background:rgba(32,30,29,.12)"></div>
+</div>
+<div style="height:18px"></div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<div style="padding:16px;border-radius:999px;background:var(--color-text);color:var(--color-bg);text-align:center;font:700 14px/1 Figtree,system-ui,sans-serif;cursor:pointer">Continue with Apple</div>
+<div style="padding:16px;border-radius:999px;background:var(--color-neutral-100);color:var(--color-text);text-align:center;font:700 14px/1 Figtree,system-ui,sans-serif;cursor:pointer">Continue with Google</div>
+</div>
+<div style="flex:1"></div>
+<div style="display:flex;align-items:baseline;justify-content:center;gap:7px">
+<span style="font:400 13px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.5)">New here?</span>
+<span onClick="{{ p2goRegister }}" style="font:700 13px/1 Figtree,system-ui,sans-serif;color:var(--color-accent-700);cursor:pointer">Create an account</span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2isRegister }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;padding:82px 26px 30px;background:var(--color-bg)">
+<div onClick="{{ p2goSignin }}" style="width:38px;height:38px;border-radius:999px;background:rgba(32,30,29,.07);color:var(--color-text);font:600 18px/38px Figtree,sans-serif;text-align:center;cursor:pointer">‹</div>
+<div style="height:22px"></div>
+<div style="font:400 34px/1.1 Caprasimo,Georgia,serif;color:var(--color-text)">Start your album</div>
+<div style="height:10px"></div>
+<div style="font:400 14px/1.5 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.55);max-width:280px">One account keeps your scanned words safe if you change phones. Everything still works offline.</div>
+<div style="height:24px"></div>
+<div style="font:600 11px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.45);letter-spacing:.1em">WHAT SHOULD SSIAT CALL YOU?</div>
+<div style="height:9px"></div>
+<input type="text" placeholder="Mira" style="width:100%;box-sizing:border-box;padding:17px 20px;border:none;border-radius:999px;background:var(--color-neutral-100);font:500 15px/1 Figtree,system-ui,sans-serif;color:var(--color-text);outline:none">
+<div style="height:16px"></div>
+<div style="font:600 11px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.45);letter-spacing:.1em">EMAIL</div>
+<div style="height:9px"></div>
+<input type="email" placeholder="mira@example.com" style="width:100%;box-sizing:border-box;padding:17px 20px;border:none;border-radius:999px;background:var(--color-neutral-100);font:500 15px/1 Figtree,system-ui,sans-serif;color:var(--color-text);outline:none">
+<div style="height:16px"></div>
+<div style="font:600 11px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.45);letter-spacing:.1em">PASSWORD</div>
+<div style="height:9px"></div>
+<input type="password" placeholder="8 characters or more" style="width:100%;box-sizing:border-box;padding:17px 20px;border:none;border-radius:999px;background:var(--color-neutral-100);font:500 15px/1 Figtree,system-ui,sans-serif;color:var(--color-text);outline:none">
+<div style="height:10px"></div>
+<div style="display:flex;align-items:center;gap:8px">
+<div style="flex:1;height:6px;border-radius:999px;background:var(--color-accent-2)"></div>
+<div style="flex:1;height:6px;border-radius:999px;background:var(--color-accent-2)"></div>
+<div style="flex:1;height:6px;border-radius:999px;background:rgba(32,30,29,.12)"></div>
+<div style="font:600 11px/1 Figtree,system-ui,sans-serif;color:var(--color-accent-2-700)">Good</div>
+</div>
+<div style="height:22px"></div>
+<div onClick="{{ p2goOnboard }}" style="padding:19px;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);text-align:center;font:700 16px/1 Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(143,78,35,.28);cursor:pointer">Create account</div>
+<div style="height:14px"></div>
+<div style="font:400 11.5px/1.5 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.45);text-align:center;max-width:290px;align-self:center">By continuing you agree to the Terms and Privacy Policy. Photos are processed on your device and never uploaded.</div>
+<div style="flex:1"></div>
+<div style="display:flex;align-items:baseline;justify-content:center;gap:7px">
+<span style="font:400 13px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.5)">Already have an account?</span>
+<span onClick="{{ p2goSignin }}" style="font:700 13px/1 Figtree,system-ui,sans-serif;color:var(--color-accent-700);cursor:pointer">Sign in</span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2isOb2 }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;padding:82px 26px 30px;background:var(--color-bg)">
+<div style="display:flex;gap:6px">
+<div style="width:26px;height:6px;border-radius:999px;background:rgba(32,30,29,.14)"></div>
+<div style="width:26px;height:6px;border-radius:999px;background:var(--color-accent)"></div>
+<div style="width:26px;height:6px;border-radius:999px;background:rgba(32,30,29,.14)"></div>
+</div>
+<div style="flex:1;display:flex;align-items:center;justify-content:center">
+<div style="position:relative;width:280px;height:280px;display:flex;align-items:center;justify-content:center">
+<div style="position:absolute;inset:22px;border-radius:999px;border:3px dashed rgba(198,113,57,.5)"></div>
+<div style="position:absolute;inset:52px;border-radius:999px;background:var(--color-accent-200)"></div>
+<dc-import name="Mascot" expression="curious" anim="lean" px="200" hint-size="200px,200px"></dc-import>
+<div style="position:absolute;right:2px;bottom:26px;padding:11px 15px;border-radius:999px 999px 4px 999px;background:var(--color-text);color:var(--color-bg);font:400 17px/1 Jua,sans-serif">의자</div>
+</div>
+</div>
+<div style="font:400 36px/1.08 Caprasimo,Georgia,serif;color:var(--color-text)">Hold, don’t tap.</div>
+<div style="height:12px"></div>
+<div style="font:400 15px/1.55 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.6);max-width:295px;text-wrap:pretty">Keep the shutter pressed for a second while you aim. Ssiat reads the object, says its name out loud, and drops it into your album. One object is enough to start.</div>
+<div style="height:22px"></div>
+<div style="display:flex;align-items:center;gap:12px;background:var(--color-neutral-100);border-radius:24px;padding:16px 18px">
+<div style="width:36px;height:36px;flex:none;border-radius:999px;background:var(--color-accent-2-300)"></div>
+<div style="font:400 12.5px/1.45 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.6)">Recognition runs on your phone. Nothing you point at is uploaded.</div>
+</div>
+<div style="height:22px"></div>
+<div onClick="{{ p2goOb3 }}" style="padding:19px;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);text-align:center;font:700 16px/1 Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(143,78,35,.28);cursor:pointer">Allow camera access</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2isOb3 }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;padding:82px 26px 30px;background:var(--color-bg)">
+<div style="display:flex;gap:6px">
+<div style="width:26px;height:6px;border-radius:999px;background:rgba(32,30,29,.14)"></div>
+<div style="width:26px;height:6px;border-radius:999px;background:rgba(32,30,29,.14)"></div>
+<div style="width:26px;height:6px;border-radius:999px;background:var(--color-accent)"></div>
+</div>
+<div style="height:34px"></div>
+<div style="font:400 36px/1.08 Caprasimo,Georgia,serif;color:var(--color-text)">How many a day?</div>
+<div style="height:12px"></div>
+<div style="font:400 15px/1.55 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.6);max-width:290px">Hitting your goal keeps the streak alive. You can change it any time in your profile.</div>
+<div style="height:24px"></div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{ p2goals }}" as="g" hint-placeholder-count="3">
+<div onClick="{{ g.pick }}" style="{{ g.style }}">
+<div style="{{ g.dotStyle }}"></div>
+<div style="flex:1">
+<div style="font:700 15px/1 Figtree,system-ui,sans-serif">{{ g.title }}</div>
+<div style="height:5px"></div>
+<div style="font:400 12.5px/1.4 Figtree,system-ui,sans-serif;opacity:.62">{{ g.sub }}</div>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="height:20px"></div>
+<div style="display:flex;align-items:center;gap:14px;background:var(--color-neutral-100);border-radius:24px;padding:18px">
+<dc-import name="Mascot" expression="sleepy" anim="breathe" px="64" hint-size="64px,64px"></dc-import>
+<div style="flex:1">
+<div style="font:700 14px/1 Figtree,system-ui,sans-serif;color:var(--color-text)">Evening nudge</div>
+<div style="height:5px"></div>
+<div style="font:400 12px/1.4 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.5)">One reminder at 8pm if you haven’t scanned</div>
+</div>
+<div style="{{ p2nudgeTrack }}">
+<div style="{{ p2nudgeKnob }}"></div>
+</div>
+</div>
+<div style="flex:1"></div>
+<div onClick="{{ p2goHome }}" style="padding:19px;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);text-align:center;font:700 16px/1 Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(143,78,35,.28);cursor:pointer">Start learning</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2isOnboard }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;padding:82px 26px 30px;background:var(--color-bg)">
+<div style="display:flex;gap:6px">
+<div style="width:26px;height:6px;border-radius:999px;background:var(--color-accent)"></div>
+<div style="width:26px;height:6px;border-radius:999px;background:rgba(32,30,29,.14)"></div>
+<div style="width:26px;height:6px;border-radius:999px;background:rgba(32,30,29,.14)"></div>
+</div>
+<div style="flex:1;display:flex;align-items:center;justify-content:center">
+<div style="position:relative;width:258px;height:258px">
+<div style="position:absolute;inset:0;border-radius:999px;background:var(--color-accent-200)"></div>
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+<dc-import name="Mascot" expression="happy" anim="bob" wave="{{ true }}" px="240" hint-size="240px,240px"></dc-import>
+</div>
+<div style="position:absolute;right:-4px;top:12px;width:52px;height:52px;border-radius:999px;background:var(--color-accent-2);display:flex;align-items:center;justify-content:center;font:400 26px/1 Jua,sans-serif;color:var(--color-bg)">한</div>
+</div>
+</div>
+<div style="font:400 40px/1.06 Caprasimo,Georgia,serif;color:var(--color-text);letter-spacing:-.01em">Point at it.<br>Learn its name.</div>
+<div style="height:12px"></div>
+<div style="font:400 15px/1.55 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.6);max-width:290px;text-wrap:pretty">Your room is already a Korean textbook. Hold the camera on anything and SeeHangul names it, saves it, and quizzes you later.</div>
+<div style="height:26px"></div>
+<div onClick="{{ p2goOb2 }}" style="padding:19px;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);text-align:center;font:700 16px/1 Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(143,78,35,.28);cursor:pointer">Show me how</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2isHome }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;overflow:auto;background:var(--color-bg)">
+<div style="padding:78px 24px 0;display:flex;align-items:flex-start;gap:14px">
+<div style="flex:1">
+<div style="font:600 12px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.45);letter-spacing:.06em">TUESDAY · DAY 12</div>
+<div style="height:8px"></div>
+<div style="font:400 32px/1.1 Caprasimo,Georgia,serif;color:var(--color-text)">안녕, Mira</div>
+</div>
+<div style="width:46px;height:46px;border-radius:999px;background:repeating-linear-gradient(135deg,var(--color-neutral-300) 0 7px,var(--color-neutral-400) 7px 14px)"></div>
+</div>
+<div style="padding:22px 24px 0">
+<div style="background:var(--color-neutral-100);border-radius:28px;padding:22px;box-shadow:0 8px 24px rgba(32,30,29,.07);display:flex;align-items:center;gap:20px">
+<div style="{{ p2ringStyle }}">
+<div style="width:74px;height:74px;border-radius:999px;background:var(--color-neutral-100);display:flex;flex-direction:column;align-items:center;justify-content:center">
+<div style="font:400 24px/1 Caprasimo,Georgia,serif;color:var(--color-accent)">{{ p2todayCount }}/5</div>
+<div style="font:600 9px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.45);letter-spacing:.08em">TODAY</div>
+</div>
+</div>
+<div style="flex:1">
+<div style="font:400 20px/1.2 Caprasimo,Georgia,serif;color:var(--color-text)">{{ p2goalTitle }}</div>
+<div style="height:6px"></div>
+<div style="font:400 13px/1.45 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.55)">{{ p2goalSub }}</div>
+</div>
+</div>
+</div>
+<div style="padding:14px 24px 0;display:flex;gap:12px">
+<div style="flex:1;background:var(--color-accent-2);border-radius:24px;padding:16px 18px">
+<div style="font:400 26px/1 Caprasimo,Georgia,serif;color:var(--color-bg)">12</div>
+<div style="height:4px"></div>
+<div style="font:600 11px/1.3 Figtree,system-ui,sans-serif;color:rgba(245,234,216,.8)">day streak</div>
+</div>
+<div style="flex:1;background:var(--color-neutral-100);border-radius:24px;padding:16px 18px">
+<div style="font:400 26px/1 Caprasimo,Georgia,serif;color:var(--color-text)">{{ p2xp }}</div>
+<div style="height:4px"></div>
+<div style="font:600 11px/1.3 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.5)">XP · level 4</div>
+</div>
+</div>
+<div style="padding:28px 24px 8px;display:flex;align-items:baseline;justify-content:space-between">
+<div style="font:400 20px/1 Caprasimo,Georgia,serif;color:var(--color-text)">Due for review</div>
+<div style="font:600 12px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.45)">3 words</div>
+</div>
+<div style="padding:8px 24px 26px;display:flex;gap:10px;overflow:auto">
+<sc-for list="{{ p2due }}" as="d" hint-placeholder-count="3">
+<div onClick="{{ d.open }}" style="flex:none;width:104px;background:var(--color-neutral-100);border-radius:22px;padding:10px;cursor:pointer">
+<div style="height:74px;border-radius:16px;background:repeating-linear-gradient(135deg,var(--color-neutral-300) 0 7px,var(--color-neutral-400) 7px 14px);filter:saturate(.75)"></div>
+<div style="height:8px"></div>
+<div style="font:400 19px/1 Jua,sans-serif;color:var(--color-text)">{{ d.ko }}</div>
+<div style="font:500 11px/1.4 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.5)">{{ d.en }}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2isScan }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;background:repeating-linear-gradient(115deg,#332E27 0 14px,#2B2721 14px 28px)"></div>
+<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,transparent 120px,rgba(24,22,20,.82) 205px)"></div>
+<div style="position:absolute;left:0;right:0;bottom:220px;text-align:center;font:400 10px/1 ui-monospace,Menlo,monospace;color:rgba(245,234,216,.28);letter-spacing:.14em">CAMERA FEED — PLACEHOLDER</div>
+<div style="position:relative;padding:74px 20px 0;display:flex;align-items:center;gap:10px">
+<div style="font:600 11px/1 Figtree,system-ui,sans-serif;color:rgba(245,234,216,.5);letter-spacing:.1em">POINT AT ANYTHING</div>
+<div style="flex:1"></div>
+<div onClick="{{ p2toggleRoman }}" style="{{ p2romanPillStyle }}">{{ p2romanLabel }}</div>
+</div>
+<div style="position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:250px;height:250px;border-radius:999px;border:3px solid rgba(245,234,216,.2);display:flex;align-items:center;justify-content:center">
+<div style="{{ p2holdRingStyle }}"></div>
+<div style="position:relative;text-align:center">
+<sc-if value="{{ p2captured }}" hint-placeholder-val="{{ false }}">
+<div style="font:400 54px/1 Jua,sans-serif;color:var(--color-bg)">{{ p2capKo }}</div>
+<div style="height:8px"></div>
+<div style="{{ p2capRoStyle }}">{{ p2capRo }}</div>
+<div style="font:400 15px/1.3 Figtree,system-ui,sans-serif;color:rgba(245,234,216,.6)">{{ p2capEn }}</div>
+</sc-if>
+<sc-if value="{{ p2notCaptured }}" hint-placeholder-val="{{ true }}">
+<div style="font:600 12px/1.5 Figtree,system-ui,sans-serif;color:rgba(245,234,216,.55);letter-spacing:.1em;max-width:150px">{{ p2holdHint }}</div>
+</sc-if>
+</div>
+</div>
+<div style="position:absolute;left:24px;right:24px;bottom:130px;display:flex;align-items:center;gap:16px">
+<div style="flex:1;background:rgba(245,234,216,.12);backdrop-filter:blur(12px);border-radius:22px;padding:14px 18px">
+<div style="font:600 10px/1 Figtree,system-ui,sans-serif;color:rgba(245,234,216,.5);letter-spacing:.1em">TODAY</div>
+<div style="height:6px"></div>
+<div style="font:700 13px/1 Figtree,system-ui,sans-serif;color:var(--color-bg)">{{ p2todayLine }}</div>
+</div>
+<div onMouseDown="{{ p2holdStart }}" onMouseUp="{{ p2holdEnd }}" onMouseLeave="{{ p2holdEnd }}" style="width:80px;height:80px;flex:none;border-radius:999px;background:rgba(245,234,216,.22);display:flex;align-items:center;justify-content:center;cursor:pointer">
+<div style="{{ p2shutterStyle }}"></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2isAlbum }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;overflow:auto;background:var(--color-bg)">
+<div style="padding:78px 24px 0">
+<div style="font:400 32px/1.05 Caprasimo,Georgia,serif;color:var(--color-text)">Your album</div>
+<div style="height:10px"></div>
+<div style="font:400 14px/1.45 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.55)">{{ p2albumCount }} objects named · 4 stickers earned</div>
+</div>
+<div style="padding:18px 24px 0;display:flex;gap:8px;overflow:auto">
+<div style="flex:none;padding:9px 15px;border-radius:999px;background:var(--color-text);color:var(--color-bg);font:700 12px/1 Figtree,sans-serif">All</div>
+<div style="flex:none;padding:9px 15px;border-radius:999px;background:var(--color-accent-200);color:var(--color-accent-700);font:600 12px/1 Figtree,sans-serif">Kitchen</div>
+<div style="flex:none;padding:9px 15px;border-radius:999px;background:var(--color-accent-2-300);color:var(--color-accent-2-700);font:600 12px/1 Figtree,sans-serif">Desk</div>
+<div style="flex:none;padding:9px 15px;border-radius:999px;background:rgba(32,30,29,.07);color:rgba(32,30,29,.55);font:600 12px/1 Figtree,sans-serif">Café</div>
+</div>
+<div style="padding:16px 24px 22px;display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{ p2album }}" as="w" hint-placeholder-count="5">
+<div onClick="{{ w.open }}" style="display:flex;align-items:center;gap:14px;background:var(--color-neutral-100);border-radius:24px;padding:12px 16px 12px 12px;cursor:pointer">
+<div style="width:58px;height:58px;flex:none;border-radius:18px;background:repeating-linear-gradient(135deg,var(--color-neutral-300) 0 7px,var(--color-neutral-400) 7px 14px);filter:saturate(.75)"></div>
+<div style="flex:1">
+<div style="display:flex;align-items:baseline;gap:8px">
+<span style="font:400 22px/1 Jua,sans-serif;color:var(--color-text)">{{ w.ko }}</span>
+<span style="{{ w.roStyle }}">{{ w.ro }}</span>
+</div>
+<div style="height:5px"></div>
+<div style="font:500 13px/1.3 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.52)">{{ w.en }}</div>
+</div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:7px">
+<div style="{{ w.tagStyle }}">{{ w.tag }}</div>
+<div style="display:flex;gap:3px">
+<div style="{{ w.d1 }}"></div>
+<div style="{{ w.d2 }}"></div>
+<div style="{{ w.d3 }}"></div>
+</div>
+</div>
+</div>
+</sc-for>
+<div style="display:flex;align-items:center;gap:14px;border:2px dashed rgba(32,30,29,.16);border-radius:24px;padding:18px 16px">
+<div style="width:52px;height:52px;flex:none;border-radius:999px;background:rgba(32,30,29,.06);color:rgba(32,30,29,.4);font:400 24px/52px Jua,sans-serif;text-align:center">?</div>
+<div style="font:500 13px/1.45 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.45)">Scan one more object today to keep the streak.</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2isDetail }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;overflow:auto;background:var(--color-bg)">
+<div style="position:relative;height:310px;background:repeating-linear-gradient(135deg,var(--color-neutral-300) 0 10px,var(--color-neutral-400) 10px 20px);filter:saturate(.8)">
+<div onClick="{{ p2back }}" style="position:absolute;left:20px;top:74px;width:38px;height:38px;border-radius:999px;background:rgba(245,234,216,.85);color:var(--color-text);font:600 18px/38px Figtree,sans-serif;text-align:center;cursor:pointer">‹</div>
+<div style="position:absolute;right:20px;top:74px;padding:10px 14px;border-radius:999px;background:rgba(245,234,216,.85);font:700 11px/1 Figtree,sans-serif;color:var(--color-accent-700)">SCANNED BY YOU</div>
+<div style="position:absolute;left:20px;bottom:14px;font:400 10px/1 ui-monospace,Menlo,monospace;color:rgba(32,30,29,.45);letter-spacing:.1em">{{ p2detailSlot }}</div>
+</div>
+<div style="margin:-34px 20px 0;background:var(--color-neutral-100);border-radius:30px;padding:24px;box-shadow:0 10px 26px rgba(32,30,29,.08)">
+<div style="display:flex;align-items:flex-start;gap:14px">
+<div style="flex:1">
+<div style="font:400 46px/1 Jua,sans-serif;color:var(--color-text)">{{ p2detailKo }}</div>
+<div style="height:8px"></div>
+<div style="{{ p2detailRoStyle }}">{{ p2detailRo }}</div>
+<div style="font:400 16px/1.3 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.58)">{{ p2detailEn }}</div>
+</div>
+<div style="width:52px;height:52px;flex:none;border-radius:999px;background:var(--color-accent-2);display:flex;align-items:center;justify-content:center;cursor:pointer">
+<div style="width:0;height:0;border-left:14px solid var(--color-bg);border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px"></div>
+</div>
+</div>
+<div style="height:20px"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<div style="padding:8px 13px;border-radius:999px;background:var(--color-accent-200);color:var(--color-accent-700);font:700 11px/1 Figtree,sans-serif">NOUN</div>
+<div style="padding:8px 13px;border-radius:999px;background:var(--color-accent-2-300);color:var(--color-accent-2-700);font:600 11px/1 Figtree,sans-serif">{{ p2detailTag }}</div>
+<div style="padding:8px 13px;border-radius:999px;background:rgba(32,30,29,.07);color:rgba(32,30,29,.55);font:600 11px/1 Figtree,sans-serif">TOPIK 1</div>
+</div>
+</div>
+<div style="padding:22px 24px 0">
+<div style="font:400 20px/1 Caprasimo,Georgia,serif;color:var(--color-text)">In a sentence</div>
+<div style="height:12px"></div>
+<div style="background:var(--color-neutral-100);border-radius:24px;padding:18px">
+<div style="font:400 19px/1.5 Jua,sans-serif;color:var(--color-text)">{{ p2detailSentKo }}</div>
+<div style="height:4px"></div>
+<div style="font:400 13px/1.5 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.55)">{{ p2detailSentEn }}</div>
+</div>
+</div>
+<div style="padding:22px 24px 0">
+<div style="font:400 20px/1 Caprasimo,Georgia,serif;color:var(--color-text)">Letter by letter</div>
+<div style="height:12px"></div>
+<div style="display:flex;gap:10px">
+<sc-for list="{{ p2jamo }}" as="j" hint-placeholder-count="3">
+<div style="flex:1;background:var(--color-neutral-100);border-radius:20px;padding:14px 10px;text-align:center">
+<div style="font:400 26px/1 Jua,sans-serif;color:var(--color-accent)">{{ j.ch }}</div>
+<div style="height:6px"></div>
+<div style="font:600 10px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.5)">{{ j.sound }}</div>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="padding:22px 24px 30px">
+<div onClick="{{ p2goPractice }}" style="padding:18px;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);text-align:center;font:700 15px/1 Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(143,78,35,.25);cursor:pointer">Practice this word</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2isPractice }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;background:var(--color-bg)">
+<div style="padding:74px 22px 0;display:flex;align-items:center;gap:14px">
+<div onClick="{{ p2goHome }}" style="width:34px;height:34px;border-radius:999px;background:rgba(32,30,29,.07);color:var(--color-text);font:600 16px/34px Figtree,sans-serif;text-align:center;cursor:pointer">×</div>
+<div style="flex:1;height:12px;border-radius:999px;background:rgba(32,30,29,.1);overflow:hidden">
+<div style="{{ p2quizBar }}"></div>
+</div>
+<div style="font:700 13px/1 Figtree,system-ui,sans-serif;color:var(--color-accent-2)">{{ p2quizCount }}</div>
+</div>
+<div style="padding:26px 24px 0">
+<div style="font:400 26px/1.2 Caprasimo,Georgia,serif;color:var(--color-text)">{{ p2qPrompt }}</div>
+</div>
+<div style="padding:18px 24px 0">
+<div style="height:184px;border-radius:28px;background:repeating-linear-gradient(135deg,var(--color-neutral-300) 0 9px,var(--color-neutral-400) 9px 18px);filter:saturate(.8);position:relative">
+<div style="position:absolute;bottom:12px;left:14px;font:400 9px/1 ui-monospace,Menlo,monospace;color:rgba(32,30,29,.45);letter-spacing:.1em">{{ p2qSlot }}</div>
+</div>
+</div>
+<div style="flex:1"></div>
+<div style="padding:0 24px 14px;display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{ p2choices }}" as="c" hint-placeholder-count="4">
+<div onClick="{{ c.pick }}" style="{{ c.style }}">
+<span style="font:400 22px/1 Jua,sans-serif">{{ c.ko }}</span>
+<span style="{{ c.roStyle }}">{{ c.ro }}</span>
+</div>
+</sc-for>
+</div>
+<div style="{{ p2fbStyle }}">
+<div style="font:400 20px/1.2 Caprasimo,Georgia,serif">{{ p2fbTitle }}</div>
+<div style="height:5px"></div>
+<div style="font:400 13px/1.4 Figtree,system-ui,sans-serif;opacity:.72">{{ p2fbSub }}</div>
+<div onClick="{{ p2next }}" style="margin-top:14px;padding:16px;border-radius:999px;background:var(--color-text);color:var(--color-bg);text-align:center;font:700 14px/1 Figtree,system-ui,sans-serif;cursor:pointer">Continue</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2isDone }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 32px;text-align:center;background:var(--color-accent)">
+<div style="position:relative;width:200px;height:200px;margin-bottom:6px">
+<div style="position:absolute;inset:0;border-radius:999px;background:rgba(245,234,216,.2)"></div>
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+<dc-import name="Mascot" expression="proud" anim="jump" px="180" hint-size="180px,180px"></dc-import>
+</div>
+<div style="position:absolute;right:-6px;bottom:2px;padding:10px 14px;border-radius:999px;background:var(--color-accent-2);color:var(--color-bg);font:700 12px/1 Figtree,sans-serif">+{{ p2earned }} XP</div>
+</div>
+<div style="font:400 36px/1.1 Jua,sans-serif;color:var(--color-neutral-100)">잘했어요!</div>
+<div style="height:8px"></div>
+<div style="font:400 26px/1.15 Caprasimo,Georgia,serif;color:var(--color-neutral-100)">{{ p2doneTitle }}</div>
+<div style="height:10px"></div>
+<div style="font:400 14px/1.5 Figtree,system-ui,sans-serif;color:rgba(255,249,238,.82);max-width:260px">{{ p2doneLine }}</div>
+<div style="height:20px"></div>
+<div style="display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:999px;background:rgba(32,30,29,.22)">
+<div style="width:26px;height:26px;border-radius:999px;background:var(--color-bg);color:var(--color-accent);font:400 15px/26px Jua,sans-serif;text-align:center">한</div>
+<div style="font:700 12px/1 Figtree,system-ui,sans-serif;color:var(--color-neutral-100)">New sticker: Kitchen 5/5</div>
+</div>
+<div style="height:28px"></div>
+<div onClick="{{ p2goAlbum }}" style="align-self:stretch;padding:18px;border-radius:999px;background:var(--color-neutral-100);color:var(--color-text);text-align:center;font:700 15px/1 Figtree,system-ui,sans-serif;cursor:pointer">See your album</div>
+<div style="height:14px"></div>
+<div onClick="{{ p2goScan }}" style="font:700 13px/1 Figtree,system-ui,sans-serif;color:rgba(255,249,238,.85);cursor:pointer">Scan one more</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2isMe }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;overflow:auto;background:var(--color-bg)">
+<div style="padding:80px 24px 0;display:flex;align-items:center;gap:16px">
+<div style="width:76px;height:76px;border-radius:999px;background:repeating-linear-gradient(135deg,var(--color-neutral-300) 0 8px,var(--color-neutral-400) 8px 16px)"></div>
+<div>
+<div style="font:400 26px/1.1 Caprasimo,Georgia,serif;color:var(--color-text)">Mira</div>
+<div style="height:6px"></div>
+<div style="font:500 13px/1.3 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.52)">Level 4 · learning since June</div>
+</div>
+</div>
+<div style="padding:22px 24px 0;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<div style="background:var(--color-neutral-100);border-radius:24px;padding:18px">
+<div style="font:400 30px/1 Caprasimo,Georgia,serif;color:var(--color-text)">12</div>
+<div style="height:5px"></div>
+<div style="font:600 11px/1.3 Figtree,sans-serif;color:rgba(32,30,29,.5)">day streak · best 19</div>
+</div>
+<div style="background:var(--color-neutral-100);border-radius:24px;padding:18px">
+<div style="font:400 30px/1 Caprasimo,Georgia,serif;color:var(--color-text)">{{ p2albumCount }}</div>
+<div style="height:5px"></div>
+<div style="font:600 11px/1.3 Figtree,sans-serif;color:rgba(32,30,29,.5)">objects named</div>
+</div>
+<div style="background:var(--color-accent-2);border-radius:24px;padding:18px">
+<div style="font:400 30px/1 Caprasimo,Georgia,serif;color:var(--color-bg)">{{ p2xp }}</div>
+<div style="height:5px"></div>
+<div style="font:600 11px/1.3 Figtree,sans-serif;color:rgba(245,234,216,.78)">XP · 180 to level 5</div>
+</div>
+<div style="background:var(--color-neutral-100);border-radius:24px;padding:18px">
+<div style="font:400 30px/1 Caprasimo,Georgia,serif;color:var(--color-text)">86%</div>
+<div style="height:5px"></div>
+<div style="font:600 11px/1.3 Figtree,sans-serif;color:rgba(32,30,29,.5)">quiz accuracy</div>
+</div>
+</div>
+<div style="padding:26px 24px 0">
+<div style="font:400 20px/1 Caprasimo,Georgia,serif;color:var(--color-text)">Stickers</div>
+<div style="height:12px"></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<div style="width:62px;height:62px;border-radius:999px;background:var(--color-accent);display:flex;align-items:center;justify-content:center;font:400 26px/1 Jua,sans-serif;color:var(--color-neutral-100)">컵</div>
+<div style="width:62px;height:62px;border-radius:999px;background:var(--color-accent-2);display:flex;align-items:center;justify-content:center;font:400 26px/1 Jua,sans-serif;color:var(--color-neutral-100)">책</div>
+<div style="width:62px;height:62px;border-radius:999px;background:var(--color-text);display:flex;align-items:center;justify-content:center;font:400 26px/1 Jua,sans-serif;color:var(--color-neutral-100)">문</div>
+<div style="width:62px;height:62px;border-radius:999px;background:var(--color-accent-200);display:flex;align-items:center;justify-content:center;font:400 26px/1 Jua,sans-serif;color:var(--color-accent-700)">컴</div>
+<div style="width:62px;height:62px;border-radius:999px;border:2px dashed rgba(32,30,29,.2);display:flex;align-items:center;justify-content:center;font:600 11px/1 Figtree,sans-serif;color:rgba(32,30,29,.35)">3 left</div>
+</div>
+</div>
+<div style="padding:26px 24px 30px">
+<div style="font:400 20px/1 Caprasimo,Georgia,serif;color:var(--color-text)">Settings</div>
+<div style="height:12px"></div>
+<div onClick="{{ p2toggleRoman }}" style="display:flex;align-items:center;gap:14px;background:var(--color-neutral-100);border-radius:24px;padding:18px;cursor:pointer">
+<div style="flex:1">
+<div style="font:700 14px/1 Figtree,sans-serif;color:var(--color-text)">Show romanization</div>
+<div style="height:5px"></div>
+<div style="font:400 12px/1.4 Figtree,sans-serif;color:rgba(32,30,29,.5)">Turn it off once Hangul feels comfortable</div>
+</div>
+<div style="{{ p2switchTrack }}">
+<div style="{{ p2switchKnob }}"></div>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2sheet }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ p2closeSheet }}" style="position:absolute;inset:0;background:rgba(24,22,20,.5);backdrop-filter:blur(3px)"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:var(--color-bg);border-radius:34px 34px 0 0;padding:12px 24px 32px">
+<div style="width:46px;height:5px;border-radius:999px;background:rgba(32,30,29,.16);margin:0 auto 18px"></div>
+<div style="display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;background:var(--color-accent-2-300);color:var(--color-accent-2-700);font:700 11px/1 Figtree,sans-serif;margin-bottom:16px">NEW OBJECT FOUND</div>
+<div style="display:flex;align-items:flex-start;gap:16px">
+<div style="width:80px;height:80px;flex:none;border-radius:24px;background:repeating-linear-gradient(135deg,var(--color-neutral-300) 0 8px,var(--color-neutral-400) 8px 16px);filter:saturate(.78)"></div>
+<div style="flex:1">
+<div style="font:400 42px/1 Jua,sans-serif;color:var(--color-text)">{{ p2sheetKo }}</div>
+<div style="height:7px"></div>
+<div style="{{ p2sheetRoStyle }}">{{ p2sheetRo }}</div>
+<div style="font:400 15px/1.3 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.58)">{{ p2sheetEn }}</div>
+</div>
+<div style="width:50px;height:50px;flex:none;border-radius:999px;background:var(--color-accent-2);display:flex;align-items:center;justify-content:center;cursor:pointer">
+<div style="width:0;height:0;border-left:13px solid var(--color-bg);border-top:9px solid transparent;border-bottom:9px solid transparent;margin-left:4px"></div>
+</div>
+</div>
+<div style="height:20px"></div>
+<div style="background:var(--color-neutral-100);border-radius:24px;padding:18px">
+<div style="font:400 19px/1.5 Jua,sans-serif;color:var(--color-text)">{{ p2sheetSentKo }}</div>
+<div style="height:4px"></div>
+<div style="font:400 12.5px/1.5 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.55)">{{ p2sheetSentEn }}</div>
+</div>
+<div style="height:20px"></div>
+<div style="display:flex;gap:12px">
+<div onClick="{{ p2save }}" style="flex:1;padding:18px;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);text-align:center;font:700 15px/1 Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(143,78,35,.25);cursor:pointer">{{ p2saveLabel }}</div>
+<div onClick="{{ p2openDetail }}" style="flex:none;padding:18px 22px;border-radius:999px;background:rgba(32,30,29,.07);color:var(--color-text);text-align:center;font:700 15px/1 Figtree,system-ui,sans-serif;cursor:pointer">Details</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2toast }}" hint-placeholder-val="{{ false }}">
+<div style="{{ p2toastStyle }}";padding:15px 18px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 24px rgba(32,30,29,.18)">
+<div style="width:28px;height:28px;border-radius:999px;background:rgba(245,234,216,.25);color:var(--color-bg);font:700 15px/28px Figtree,sans-serif;text-align:center">✓</div>
+<div style="font:700 13px/1.3 Figtree,system-ui,sans-serif;color:var(--color-bg)">{{ p2toast }}</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2showTabs }}" hint-placeholder-val="{{ false }}">
+<div style="{{ p2tabBar }}">
+<div onClick="{{ p2goHome }}" style="{{ p2tabHome }}">
+<div style="width:20px;height:20px;border-radius:6px;border:2.75px solid currentColor"></div>
+<span style="font:700 10px/1 Figtree,system-ui,sans-serif">Home</span>
+</div>
+<div onClick="{{ p2goAlbum }}" style="{{ p2tabAlbum }}">
+<div style="width:20px;height:20px;border-radius:999px;border:2.75px solid currentColor"></div>
+<span style="font:700 10px/1 Figtree,system-ui,sans-serif">Album</span>
+</div>
+<div onClick="{{ p2goScan }}" style="display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;margin-top:-30px">
+<div style="width:64px;height:64px;border-radius:999px;background:var(--color-accent);box-shadow:0 8px 20px rgba(143,78,35,.35);display:flex;align-items:center;justify-content:center">
+<div style="width:26px;height:26px;border-radius:999px;border:3.5px solid var(--color-neutral-100)"></div>
+</div>
+<span style="font:700 10px/1 Figtree,system-ui,sans-serif;color:var(--color-accent)">Scan</span>
+</div>
+<div onClick="{{ p2goPractice }}" style="{{ p2tabPractice }}">
+<div style="width:20px;height:20px;border-radius:7px;border:2.75px solid currentColor;transform:rotate(45deg)"></div>
+<span style="font:700 10px/1 Figtree,system-ui,sans-serif">Practice</span>
+</div>
+<div onClick="{{ p2goMe }}" style="{{ p2tabMe }}">
+<div style="width:20px;height:20px;border-radius:999px;background:currentColor;opacity:.9"></div>
+<span style="font:700 10px/1 Figtree,system-ui,sans-serif">Me</span>
+</div>
+</div>
+</sc-if>
+
+</div>
+</x-import>
+<div style="height:14px"></div>
+<div style="display:flex;flex-wrap:wrap;gap:6px;max-width:402px">
+<sc-for list="{{ p2jump }}" as="j" hint-placeholder-count="9">
+<div onClick="{{ j.go }}" style="{{ j.style }}">{{ j.label }}</div>
+</sc-for>
+</div>
+</div>
+</div>
+
+<div class="dv-opt" id="2b">
+<div class="dv-olabel"><a class="dv-oid" href="#2b">2b</a>Visual style B — dark ground, sage-forward, type gets loud</div>
+<div class="dv-card" style="width:max-content;padding:18px;background:var(--color-surface)">
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="height:100%;background:var(--color-text);overflow:auto;font-family:Figtree,system-ui,sans-serif">
+<div style="padding:80px 24px 0">
+<div style="font:600 12px/1 Figtree,sans-serif;color:rgba(245,234,216,.45);letter-spacing:.06em">DAY 12 · 3 OBJECTS TO GO</div>
+<div style="height:12px"></div>
+<div style="font:400 46px/.98 Caprasimo,Georgia,serif;color:var(--color-bg);letter-spacing:-.01em">Name<br>five<br>things.</div>
+</div>
+<div style="padding:24px 24px 0">
+<div style="display:flex;gap:10px">
+<div style="flex:1;background:var(--color-accent-2);border-radius:26px;padding:18px">
+<div style="font:400 32px/1 Caprasimo,Georgia,serif;color:var(--color-text)">12</div>
+<div style="height:6px"></div>
+<div style="font:700 11px/1.3 Figtree,sans-serif;color:rgba(32,30,29,.65)">DAY STREAK</div>
+</div>
+<div style="flex:1;background:var(--color-accent);border-radius:26px;padding:18px">
+<div style="font:400 32px/1 Caprasimo,Georgia,serif;color:var(--color-neutral-100)">340</div>
+<div style="height:6px"></div>
+<div style="font:700 11px/1.3 Figtree,sans-serif;color:rgba(255,249,238,.72)">XP · LEVEL 4</div>
+</div>
+</div>
+</div>
+<div style="padding:22px 24px 0">
+<div style="background:rgba(245,234,216,.07);border-radius:30px;padding:22px">
+<div style="display:flex;align-items:center;gap:14px">
+<dc-import name="Mascot" expression="curious" anim="lean" px="96" hint-size="96px,96px"></dc-import>
+<div style="flex:1;font:400 15px/1.4 Figtree,sans-serif;color:rgba(245,234,216,.72)">“Your desk has four words you haven’t met yet.”</div>
+</div>
+<div style="height:18px"></div>
+<div style="padding:17px;border-radius:999px;background:var(--color-bg);color:var(--color-text);text-align:center;font:700 15px/1 Figtree,sans-serif">Hold the camera up</div>
+</div>
+</div>
+<div style="padding:26px 24px 8px;font:400 22px/1 Caprasimo,Georgia,serif;color:var(--color-bg)">Freshly named</div>
+<div style="padding:8px 24px 30px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div style="background:rgba(245,234,216,.07);border-radius:24px;padding:14px">
+<div style="font:400 30px/1 Jua,sans-serif;color:var(--color-bg)">컵</div>
+<div style="height:8px"></div>
+<div style="font:500 12px/1.3 Figtree,sans-serif;color:rgba(245,234,216,.5)">cup · kitchen</div>
+</div>
+<div style="background:rgba(245,234,216,.07);border-radius:24px;padding:14px">
+<div style="font:400 30px/1 Jua,sans-serif;color:var(--color-bg)">창문</div>
+<div style="height:8px"></div>
+<div style="font:500 12px/1.3 Figtree,sans-serif;color:rgba(245,234,216,.5)">window · home</div>
+</div>
+<div style="background:var(--color-accent-200);border-radius:24px;padding:14px">
+<div style="font:400 30px/1 Jua,sans-serif;color:var(--color-accent-700)">책</div>
+<div style="height:8px"></div>
+<div style="font:500 12px/1.3 Figtree,sans-serif;color:rgba(143,78,35,.72)">book · desk</div>
+</div>
+<div style="background:rgba(245,234,216,.07);border-radius:24px;padding:14px;display:flex;align-items:center;justify-content:center;font:600 12px/1.4 Figtree,sans-serif;color:rgba(245,234,216,.4);text-align:center">next slot</div>
+</div>
+</div>
+</x-import>
+</div>
+</div>
+
+<div class="dv-opt" id="2c">
+<div class="dv-olabel"><a class="dv-oid" href="#2c">2c</a>Practice format B — build the syllable block from jamo</div>
+<div class="dv-card" style="width:max-content;padding:18px;background:var(--color-surface)">
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ false }}" hint-size="402px,874px">
+<div style="height:100%;background:var(--color-bg);display:flex;flex-direction:column;font-family:Figtree,system-ui,sans-serif">
+<div style="padding:76px 22px 0;display:flex;align-items:center;gap:14px">
+<div style="width:34px;height:34px;border-radius:999px;background:rgba(32,30,29,.07);color:var(--color-text);font:600 16px/34px Figtree,sans-serif;text-align:center">×</div>
+<div style="flex:1;height:12px;border-radius:999px;background:rgba(32,30,29,.1);overflow:hidden"><div style="width:60%;height:100%;background:var(--color-accent-2);border-radius:999px"></div></div>
+<div style="font:700 13px/1 Figtree,sans-serif;color:var(--color-accent-2)">3/5</div>
+</div>
+<div style="padding:28px 24px 0">
+<div style="font:400 26px/1.2 Caprasimo,Georgia,serif;color:var(--color-text)">Build the word you scanned</div>
+<div style="height:10px"></div>
+<div style="font:400 14px/1.5 Figtree,sans-serif;color:rgba(32,30,29,.55)">Tap the letters in order. Sounds play as you go.</div>
+</div>
+<div style="padding:22px 24px 0;display:flex;align-items:center;gap:16px">
+<div style="width:104px;height:104px;border-radius:26px;background:repeating-linear-gradient(135deg,var(--color-neutral-300) 0 8px,var(--color-neutral-400) 8px 16px);filter:saturate(.8)"></div>
+<div style="flex:1;font:400 15px/1.45 Figtree,sans-serif;color:rgba(32,30,29,.6)">a chair you photographed on Tuesday</div>
+</div>
+<div style="padding:26px 24px 0;display:flex;gap:12px">
+<div style="width:78px;height:88px;border-radius:22px;background:var(--color-neutral-100);border:2.75px solid var(--color-accent);display:flex;align-items:center;justify-content:center;font:400 40px/1 Jua,sans-serif;color:var(--color-text)">의</div>
+<div style="width:78px;height:88px;border-radius:22px;background:rgba(32,30,29,.05);border:2.75px dashed rgba(32,30,29,.22);display:flex;align-items:center;justify-content:center;font:400 26px/1 Figtree,sans-serif;color:rgba(32,30,29,.25)">?</div>
+<div style="flex:1;display:flex;align-items:center;padding-left:6px;font:400 15px/1.4 Figtree,sans-serif;color:rgba(32,30,29,.5)">ui- …</div>
+</div>
+<div style="flex:1"></div>
+<div style="padding:0 24px 22px">
+<div style="font:600 11px/1 Figtree,sans-serif;color:rgba(32,30,29,.42);letter-spacing:.1em">LETTER TILES</div>
+<div style="height:12px"></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<div style="padding:15px 22px;border-radius:20px;background:var(--color-neutral-100);font:400 26px/1 Jua,sans-serif;color:var(--color-text);box-shadow:0 4px 12px rgba(32,30,29,.07)">자</div>
+<div style="padding:15px 22px;border-radius:20px;background:var(--color-neutral-100);font:400 26px/1 Jua,sans-serif;color:var(--color-text);box-shadow:0 4px 12px rgba(32,30,29,.07)">차</div>
+<div style="padding:15px 22px;border-radius:20px;background:var(--color-neutral-100);font:400 26px/1 Jua,sans-serif;color:var(--color-text);box-shadow:0 4px 12px rgba(32,30,29,.07)">주</div>
+<div style="padding:15px 22px;border-radius:20px;background:var(--color-neutral-100);font:400 26px/1 Jua,sans-serif;color:var(--color-text);box-shadow:0 4px 12px rgba(32,30,29,.07)">지</div>
+</div>
+<div style="height:20px"></div>
+<div style="padding:18px;border-radius:999px;background:rgba(32,30,29,.12);color:rgba(32,30,29,.4);text-align:center;font:700 15px/1 Figtree,sans-serif">Check</div>
+</div>
+</div>
+</x-import>
+</div>
+</div>
+
+<div class="dv-opt" id="2d">
+<div class="dv-olabel"><a class="dv-oid" href="#2d">2d</a>Dictionary layout B — sticker sheet by room</div>
+<div class="dv-card" style="width:max-content;padding:18px;background:var(--color-surface)">
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ false }}" hint-size="402px,874px">
+<div style="height:100%;background:var(--color-bg);overflow:auto;font-family:Figtree,system-ui,sans-serif">
+<div style="padding:80px 24px 0">
+<div style="font:400 32px/1.05 Caprasimo,Georgia,serif;color:var(--color-text)">Sticker sheet</div>
+<div style="height:10px"></div>
+<div style="font:400 14px/1.45 Figtree,sans-serif;color:rgba(32,30,29,.55)">Fill a room to unlock its badge. Grey ones are still out there.</div>
+</div>
+<div style="padding:24px 24px 0">
+<div style="display:flex;align-items:baseline;justify-content:space-between">
+<div style="font:400 20px/1 Caprasimo,Georgia,serif;color:var(--color-text)">Kitchen</div>
+<div style="font:700 11px/1 Figtree,sans-serif;color:var(--color-accent-700)">5 / 5 · BADGE</div>
+</div>
+<div style="height:12px"></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<div style="width:68px;height:68px;border-radius:999px;background:var(--color-accent);display:flex;align-items:center;justify-content:center;font:400 26px/1 Jua,sans-serif;color:var(--color-neutral-100)">컵</div>
+<div style="width:68px;height:68px;border-radius:999px;background:var(--color-accent);display:flex;align-items:center;justify-content:center;font:400 26px/1 Jua,sans-serif;color:var(--color-neutral-100)">숟가락</div>
+<div style="width:68px;height:68px;border-radius:999px;background:var(--color-accent);display:flex;align-items:center;justify-content:center;font:400 26px/1 Jua,sans-serif;color:var(--color-neutral-100)">냉장고</div>
+<div style="width:68px;height:68px;border-radius:999px;background:var(--color-accent);display:flex;align-items:center;justify-content:center;font:400 26px/1 Jua,sans-serif;color:var(--color-neutral-100)">그릇</div>
+<div style="width:68px;height:68px;border-radius:999px;background:var(--color-accent);display:flex;align-items:center;justify-content:center;font:400 26px/1 Jua,sans-serif;color:var(--color-neutral-100)">물</div>
+</div>
+</div>
+<div style="padding:26px 24px 0">
+<div style="display:flex;align-items:baseline;justify-content:space-between">
+<div style="font:400 20px/1 Caprasimo,Georgia,serif;color:var(--color-text)">Desk</div>
+<div style="font:700 11px/1 Figtree,sans-serif;color:rgba(32,30,29,.45)">3 / 6</div>
+</div>
+<div style="height:12px"></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<div style="width:68px;height:68px;border-radius:999px;background:var(--color-accent-2);display:flex;align-items:center;justify-content:center;font:400 26px/1 Jua,sans-serif;color:var(--color-bg)">책</div>
+<div style="width:68px;height:68px;border-radius:999px;background:var(--color-accent-2);display:flex;align-items:center;justify-content:center;font:400 22px/1 Jua,sans-serif;color:var(--color-bg)">연필</div>
+<div style="width:68px;height:68px;border-radius:999px;background:var(--color-accent-2);display:flex;align-items:center;justify-content:center;font:400 22px/1 Jua,sans-serif;color:var(--color-bg)">의자</div>
+<div style="width:68px;height:68px;border-radius:999px;background:rgba(32,30,29,.08);display:flex;align-items:center;justify-content:center;font:400 24px/1 Jua,sans-serif;color:rgba(32,30,29,.22)">?</div>
+<div style="width:68px;height:68px;border-radius:999px;background:rgba(32,30,29,.08);display:flex;align-items:center;justify-content:center;font:400 24px/1 Jua,sans-serif;color:rgba(32,30,29,.22)">?</div>
+<div style="width:68px;height:68px;border-radius:999px;background:rgba(32,30,29,.08);display:flex;align-items:center;justify-content:center;font:400 24px/1 Jua,sans-serif;color:rgba(32,30,29,.22)">?</div>
+</div>
+</div>
+<div style="padding:26px 24px 0">
+<div style="display:flex;align-items:baseline;justify-content:space-between">
+<div style="font:400 20px/1 Caprasimo,Georgia,serif;color:var(--color-text)">Café</div>
+<div style="font:700 11px/1 Figtree,sans-serif;color:rgba(32,30,29,.45)">2 / 6</div>
+</div>
+<div style="height:12px"></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<div style="width:68px;height:68px;border-radius:999px;background:var(--color-text);display:flex;align-items:center;justify-content:center;font:400 22px/1 Jua,sans-serif;color:var(--color-bg)">커피</div>
+<div style="width:68px;height:68px;border-radius:999px;background:var(--color-text);display:flex;align-items:center;justify-content:center;font:400 22px/1 Jua,sans-serif;color:var(--color-bg)">빨대</div>
+<div style="width:68px;height:68px;border-radius:999px;background:rgba(32,30,29,.08);display:flex;align-items:center;justify-content:center;font:400 24px/1 Jua,sans-serif;color:rgba(32,30,29,.22)">?</div>
+<div style="width:68px;height:68px;border-radius:999px;background:rgba(32,30,29,.08);display:flex;align-items:center;justify-content:center;font:400 24px/1 Jua,sans-serif;color:rgba(32,30,29,.22)">?</div>
+</div>
+</div>
+<div style="padding:26px 24px 32px">
+<div style="background:var(--color-accent-200);border-radius:26px;padding:20px">
+<div style="font:400 19px/1.25 Caprasimo,Georgia,serif;color:var(--color-accent-700)">Kitchen badge earned</div>
+<div style="height:8px"></div>
+<div style="font:400 13px/1.45 Figtree,sans-serif;color:rgba(143,78,35,.8)">Every kitchen object named. Bathroom is 40% off from here.</div>
+</div>
+</div>
+</div>
+</x-import>
+</div>
+</div>
+
+<div class="dv-opt" id="2e">
+<div class="dv-olabel"><a class="dv-oid" href="#2e">2e</a>Logo — the Hangul-swap wordmark, three ways</div>
+<div class="dv-card" style="width:420px;padding:30px 28px 32px;background:var(--color-neutral-100)">
+<div style="font:600 11px/1 Figtree,sans-serif;color:rgba(32,30,29,.42);letter-spacing:.12em">A · ㅇㅇ FOR THE DOUBLE E</div>
+<div style="height:16px"></div>
+<div style="display:flex;align-items:baseline;font:400 42px/1 Caprasimo,Georgia,serif;color:var(--color-text)">
+<span>S</span><span style="font:400 36px/1 Jua,sans-serif;color:var(--color-accent);padding:0 2px">ㅇㅇ</span><span>Hangul</span>
+</div>
+<div style="height:10px"></div>
+<div style="font:400 13px/1.5 Figtree,sans-serif;color:rgba(32,30,29,.55)">ㅇ is a real Hangul letter that happens to look like an eye. Two of them read as “See” instantly, and the mark teaches a jamo before the app even opens.</div>
+<div style="height:28px;border-top:1px solid rgba(32,30,29,.1);margin-top:28px"></div>
+<div style="font:600 11px/1 Figtree,sans-serif;color:rgba(32,30,29,.42);letter-spacing:.12em">B · ㅎ FOR THE H</div>
+<div style="height:16px"></div>
+<div style="display:flex;align-items:baseline;font:400 42px/1 Caprasimo,Georgia,serif;color:var(--color-text)">
+<span>See</span><span style="font:400 38px/1 Jua,sans-serif;color:var(--color-accent-2);padding:0 2px">ㅎ</span><span>angul</span>
+</div>
+<div style="height:10px"></div>
+<div style="font:400 13px/1.5 Figtree,sans-serif;color:rgba(32,30,29,.55)">ㅎ is the actual first letter of 한글 and carries the same “h” sound it replaces. Quieter than A, more correct linguistically.</div>
+<div style="height:28px;border-top:1px solid rgba(32,30,29,.1);margin-top:28px"></div>
+<div style="font:600 11px/1 Figtree,sans-serif;color:rgba(32,30,29,.42);letter-spacing:.12em">C · STACKED LOCKUP + APP ICON</div>
+<div style="height:16px"></div>
+<div style="display:flex;align-items:center;gap:20px">
+<div style="width:92px;height:92px;border-radius:28px;background:var(--color-accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 8px 20px rgba(143,78,35,.28)">
+<span style="font:400 30px/1 Jua,sans-serif;color:var(--color-neutral-100)">ㅇㅇ</span>
+<span style="font:400 15px/1 Caprasimo,Georgia,serif;color:rgba(255,249,238,.85)">한글</span>
+</div>
+<div>
+<div style="display:flex;align-items:baseline;font:400 26px/1 Caprasimo,Georgia,serif;color:var(--color-text)"><span>S</span><span style="font:400 22px/1 Jua,sans-serif;color:var(--color-accent);padding:0 2px">ㅇㅇ</span><span>Hangul</span></div>
+<div style="height:8px"></div>
+<div style="font:600 11px/1 Figtree,sans-serif;color:rgba(32,30,29,.45);letter-spacing:.08em">POINT · NAME · KEEP</div>
+</div>
+</div>
+<div style="height:16px"></div>
+<div style="display:flex;gap:10px;align-items:center">
+<div style="width:54px;height:54px;border-radius:17px;background:var(--color-accent-2);display:flex;align-items:center;justify-content:center;font:400 19px/1 Jua,sans-serif;color:var(--color-bg)">ㅇㅇ</div>
+<div style="width:40px;height:40px;border-radius:13px;background:var(--color-text);display:flex;align-items:center;justify-content:center;font:400 14px/1 Jua,sans-serif;color:var(--color-accent-200)">ㅇㅇ</div>
+<div style="width:30px;height:30px;border-radius:10px;background:var(--color-accent);display:flex;align-items:center;justify-content:center;font:400 11px/1 Jua,sans-serif;color:var(--color-neutral-100)">ㅇㅇ</div>
+<div style="font:400 12px/1.4 Figtree,sans-serif;color:rgba(32,30,29,.5);padding-left:6px">holds at 30px</div>
+</div>
+</div>
+</div>
+
+</div>
+<p class="dv-next">Try next: “take <a class="dv-oid" href="#2a">2a</a> to visual style <a class="dv-oid" href="#2b">2b</a>” · “swap <a class="dv-oid" href="#2a">2a</a>’s quiz for <a class="dv-oid" href="#2c">2c</a>” · “design the streak-lost and no-object-found states”</p>
+</section>
+
+<section class="dv-turn" id="t1">
+<div class="dv-thd"><a class="dv-tid" href="#t1">1</a><span class="dv-tname">SeeHangul — first pass: notes, live prototype, alt scan mode, logo</span></div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="1z">
+<div class="dv-olabel"><a class="dv-oid" href="#1z">1z</a>Assumptions &amp; reasoning — read me first</div>
+<div class="dv-card" style="width:340px;padding:26px 26px 30px;background:#17161F">
+<div style="font:900 22px/1.1 Gabarito,system-ui,sans-serif;color:#FFF6EC;letter-spacing:-.01em">Where I landed</div>
+<div style="height:14px"></div>
+<div style="font:400 12.5px/1.65 'DM Sans',system-ui,sans-serif;color:rgba(255,246,236,.72)">You asked for Duolingo-adjacent and fun. I built the <em>genre</em>, not the brand: chunky rounded type, thick-shadow buttons, one loud accent, reward moments after every action. Own identity throughout — persimmon coral instead of green, and Hangul letterforms doing the playful work instead of a mascot.</div>
+<div style="height:22px"></div>
+<div style="font:700 10.5px/1 'DM Sans',system-ui,sans-serif;color:#FFC93C;letter-spacing:.12em">ASSUMPTIONS I MADE</div>
+<div style="height:12px"></div>
+<div style="display:flex;flex-direction:column;gap:10px;font:400 12px/1.5 'DM Sans',system-ui,sans-serif;color:rgba(255,246,236,.8)">
+<div>· Learner knows little to no Hangul, so romanization sits under every word (toggleable in settings).</div>
+<div>· Scanning is the hook, so it owns the center tab and opens on launch — not a home feed.</div>
+<div>· Every scan is <b style="color:#FFF6EC">collectible</b>. The dictionary reads as an album you fill, which is what carries the 18–25 audience between sessions.</div>
+<div>· Practice pulls only from words you scanned yourself. Personal vocabulary beats a generic deck.</div>
+<div>· Streak + XP only. No hearts — losing lives on your own kitchen is discouraging.</div>
+</div>
+<div style="height:22px"></div>
+<div style="font:700 10.5px/1 'DM Sans',system-ui,sans-serif;color:#FFC93C;letter-spacing:.12em">TYPE &amp; COLOR</div>
+<div style="height:12px"></div>
+<div style="display:flex;gap:8px;margin-bottom:12px">
+<div style="width:34px;height:34px;border-radius:10px;background:#E8552F"></div>
+<div style="width:34px;height:34px;border-radius:10px;background:#12B5A5"></div>
+<div style="width:34px;height:34px;border-radius:10px;background:#7C5CFF"></div>
+<div style="width:34px;height:34px;border-radius:10px;background:#FFC93C"></div>
+<div style="width:34px;height:34px;border-radius:10px;background:#FFF6EC"></div>
+</div>
+<div style="font:400 12px/1.5 'DM Sans',system-ui,sans-serif;color:rgba(255,246,236,.8)">Gabarito for headlines, DM Sans for UI, Jua for Hangul — Jua is a rounded Korean face, so the two scripts feel like one voice.</div>
+<div style="height:22px"></div>
+<div style="font:700 10.5px/1 'DM Sans',system-ui,sans-serif;color:#FFC93C;letter-spacing:.12em">WHAT I NEED FROM YOU</div>
+<div style="height:12px"></div>
+<div style="font:400 12px/1.5 'DM Sans',system-ui,sans-serif;color:rgba(255,246,236,.8)">Real photography for object tiles and camera frames — every striped grey block is a placeholder. I can't generate images. Also: is there existing code or a Figma for SeeHangul? Building against it beats guessing.</div>
+</div>
+</div>
+
+<div class="dv-opt" id="1a">
+<div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>Live prototype — tap the labels, save words, take the quiz</div>
+<div class="dv-card" style="width:max-content;padding:18px;background:#EFE7DA">
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="position:relative;height:100%;background:#17161F;display:flex;flex-direction:column;overflow:hidden;font-family:'DM Sans',system-ui,sans-serif">
+
+<sc-if value="{{ isScan }}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute;inset:0;background:repeating-linear-gradient(115deg,#3A3742 0 14px,#332F3A 14px 28px)"></div>
+<div style="position:absolute;left:0;right:0;bottom:120px;text-align:center;font:400 10px/1 ui-monospace,Menlo,monospace;color:rgba(255,255,255,.32);letter-spacing:.14em">LIVE CAMERA FEED — PLACEHOLDER</div>
+<div style="position:relative;padding:74px 16px 0;display:flex;align-items:center;gap:8px">
+<div style="display:flex;align-items:center;gap:6px;background:rgba(23,22,31,.72);backdrop-filter:blur(14px);padding:7px 12px;border-radius:999px">
+<div style="width:9px;height:9px;border-radius:3px;background:#FFC93C"></div>
+<span style="font:700 13px/1 'DM Sans',system-ui,sans-serif;color:#FFF6EC">12</span>
+<span style="font:400 11px/1 'DM Sans',system-ui,sans-serif;color:rgba(255,246,236,.55)">day streak</span>
+</div>
+<div style="flex:1"></div>
+<div style="background:rgba(23,22,31,.72);backdrop-filter:blur(14px);padding:7px 12px;border-radius:999px;font:700 12px/1 'DM Sans',system-ui,sans-serif;color:#12B5A5">{{ xp }} XP</div>
+</div>
+
+<div style="position:relative;flex:1">
+<sc-for list="{{ pins }}" as="p" hint-placeholder-count="3">
+<div style="{{ p.style }}">
+<div onClick="{{ p.open }}" style="display:flex;align-items:center;gap:9px;padding:9px 14px 9px 11px;border-radius:16px;background:#FFF6EC;box-shadow:0 5px 0 rgba(0,0,0,.28);cursor:pointer;transform:translate(-50%,-50%)">
+<div style="width:34px;height:34px;border-radius:11px;background:repeating-linear-gradient(135deg,#D9D2C6 0 5px,#CFC7B9 5px 10px)"></div>
+<div>
+<div style="font:400 19px/1.05 Jua,'DM Sans',sans-serif;color:#17161F">{{ p.ko }}</div>
+<div style="font:500 10px/1.3 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.5)">{{ p.en }}</div>
+</div>
+<div style="width:22px;height:22px;border-radius:8px;background:#E8552F;color:#fff;font:700 15px/22px 'DM Sans',system-ui,sans-serif;text-align:center">+</div>
+</div>
+</div>
+</sc-for>
+<div style="position:absolute;left:50%;top:50%;width:186px;height:186px;transform:translate(-50%,-50%);border:2.5px dashed rgba(255,246,236,.35);border-radius:34px"></div>
+</div>
+
+<div style="position:relative;padding:0 18px 16px;text-align:center">
+<div style="font:400 12.5px/1.4 'DM Sans',system-ui,sans-serif;color:rgba(255,246,236,.66)">3 objects found. Tap a label to learn it.</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAlbum }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;overflow:auto;background:#FFF6EC">
+<div style="padding:22px 20px 6px">
+<div style="font:900 30px/1.05 Gabarito,system-ui,sans-serif;color:#17161F;letter-spacing:-.02em">Your album</div>
+<div style="height:6px"></div>
+<div style="font:400 13px/1.4 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.55)">{{ collectedCount }} of 240 everyday objects collected</div>
+<div style="height:14px"></div>
+<div style="height:10px;border-radius:999px;background:rgba(23,22,31,.09);overflow:hidden">
+<div style="{{ progressStyle }}"></div>
+</div>
+</div>
+<div style="display:flex;gap:8px;padding:18px 20px 4px;overflow:auto">
+<div style="flex:none;padding:8px 14px;border-radius:999px;background:#17161F;color:#FFF6EC;font:700 12px/1 'DM Sans',system-ui,sans-serif">All</div>
+<div style="flex:none;padding:8px 14px;border-radius:999px;background:rgba(23,22,31,.07);color:rgba(23,22,31,.6);font:500 12px/1 'DM Sans',system-ui,sans-serif">Kitchen</div>
+<div style="flex:none;padding:8px 14px;border-radius:999px;background:rgba(23,22,31,.07);color:rgba(23,22,31,.6);font:500 12px/1 'DM Sans',system-ui,sans-serif">Home</div>
+<div style="flex:none;padding:8px 14px;border-radius:999px;background:rgba(23,22,31,.07);color:rgba(23,22,31,.6);font:500 12px/1 'DM Sans',system-ui,sans-serif">Café</div>
+</div>
+<div style="padding:14px 20px 24px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<sc-for list="{{ collected }}" as="w" hint-placeholder-count="6">
+<div onClick="{{ w.open }}" style="background:#fff;border-radius:20px;padding:10px 10px 12px;box-shadow:0 3px 0 rgba(23,22,31,.1);cursor:pointer">
+<div style="height:86px;border-radius:14px;background:repeating-linear-gradient(135deg,#E4DDD0 0 7px,#DAD2C3 7px 14px);position:relative">
+<div style="position:absolute;bottom:6px;left:8px;font:400 8px/1 ui-monospace,Menlo,monospace;color:rgba(23,22,31,.42);letter-spacing:.08em">{{ w.slot }}</div>
+</div>
+<div style="height:9px"></div>
+<div style="font:400 21px/1 Jua,'DM Sans',sans-serif;color:#17161F">{{ w.ko }}</div>
+<div style="font:500 11px/1.5 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.5)">{{ w.en }}</div>
+<div style="height:8px"></div>
+<div style="display:flex;gap:4px">
+<div style="{{ w.d1 }}"></div>
+<div style="{{ w.d2 }}"></div>
+<div style="{{ w.d3 }}"></div>
+</div>
+</div>
+</sc-for>
+<div style="border:2px dashed rgba(23,22,31,.16);border-radius:20px;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+<div style="width:38px;height:38px;border-radius:13px;background:rgba(23,22,31,.07);color:rgba(23,22,31,.45);font:400 22px/38px Jua,sans-serif;text-align:center">?</div>
+<div style="font:500 11px/1.4 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.42);text-align:center;max-width:110px">Scan something new to fill this slot</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isPractice }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;background:#FFF6EC">
+<div style="padding:18px 20px 0;display:flex;align-items:center;gap:12px">
+<div onClick="{{ goScan }}" style="width:32px;height:32px;border-radius:11px;background:rgba(23,22,31,.07);color:#17161F;font:700 16px/32px 'DM Sans',sans-serif;text-align:center;cursor:pointer">×</div>
+<div style="flex:1;height:12px;border-radius:999px;background:rgba(23,22,31,.09);overflow:hidden">
+<div style="{{ quizBarStyle }}"></div>
+</div>
+<div style="display:flex;align-items:center;gap:5px">
+<div style="width:9px;height:9px;border-radius:3px;background:#FFC93C"></div>
+<span style="font:700 13px/1 'DM Sans',sans-serif;color:#17161F">{{ streak }}</span>
+</div>
+</div>
+<div style="padding:26px 22px 0">
+<div style="font:900 25px/1.15 Gabarito,system-ui,sans-serif;color:#17161F;letter-spacing:-.02em">{{ q.prompt }}</div>
+</div>
+<div style="padding:18px 22px 0">
+<div style="height:172px;border-radius:24px;background:repeating-linear-gradient(135deg,#E4DDD0 0 8px,#DAD2C3 8px 16px);position:relative;box-shadow:0 4px 0 rgba(23,22,31,.1)">
+<div style="position:absolute;bottom:10px;left:12px;font:400 9px/1 ui-monospace,Menlo,monospace;color:rgba(23,22,31,.45);letter-spacing:.08em">{{ q.slot }}</div>
+</div>
+</div>
+<div style="flex:1"></div>
+<div style="padding:0 22px 10px;display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{ choices }}" as="c" hint-placeholder-count="4">
+<div onClick="{{ c.pick }}" style="{{ c.style }}">
+<span style="font:400 22px/1 Jua,'DM Sans',sans-serif">{{ c.ko }}</span>
+<span style="font:500 12px/1 'DM Sans',system-ui,sans-serif;opacity:.55">{{ c.ro }}</span>
+</div>
+</sc-for>
+</div>
+<div style="{{ feedbackStyle }}">
+<div style="font:900 17px/1.2 Gabarito,system-ui,sans-serif">{{ feedbackTitle }}</div>
+<div style="font:400 12.5px/1.4 'DM Sans',system-ui,sans-serif;opacity:.75">{{ feedbackSub }}</div>
+<div onClick="{{ next }}" style="margin-top:12px;padding:14px;border-radius:16px;background:#17161F;color:#FFF6EC;text-align:center;font:700 14px/1 'DM Sans',system-ui,sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.35);cursor:pointer">Continue</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:#E8552F;padding:0 32px;text-align:center">
+<div style="width:150px;height:150px;border-radius:999px;background:conic-gradient(#FFC93C 0 78%,rgba(255,255,255,.28) 78% 100%);display:flex;align-items:center;justify-content:center;margin-bottom:22px">
+<div style="width:118px;height:118px;border-radius:999px;background:#E8552F;display:flex;flex-direction:column;align-items:center;justify-content:center">
+<div style="font:900 36px/1 Gabarito,system-ui,sans-serif;color:#FFF6EC">+{{ earned }}</div>
+<div style="font:700 11px/1 'DM Sans',system-ui,sans-serif;color:rgba(255,246,236,.7);letter-spacing:.1em">XP</div>
+</div>
+</div>
+<div style="font:400 34px/1.1 Jua,sans-serif;color:#FFF6EC">잘했어요!</div>
+<div style="font:900 22px/1.2 Gabarito,system-ui,sans-serif;color:#FFF6EC">Nicely done</div>
+<div style="height:4px"></div>
+<div style="font:400 13.5px/1.5 'DM Sans',system-ui,sans-serif;color:rgba(255,246,236,.82);max-width:250px">{{ doneLine }}</div>
+<div style="height:26px"></div>
+<div onClick="{{ goAlbum }}" style="align-self:stretch;padding:17px;border-radius:18px;background:#FFF6EC;color:#17161F;text-align:center;font:700 15px/1 'DM Sans',system-ui,sans-serif;box-shadow:0 5px 0 rgba(0,0,0,.28);cursor:pointer">See your album</div>
+<div onClick="{{ goScan }}" style="margin-top:12px;font:700 13px/1 'DM Sans',system-ui,sans-serif;color:rgba(255,246,236,.85);cursor:pointer">Back to scanning</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ closeSheet }}" style="position:absolute;inset:0;background:rgba(23,22,31,.5);backdrop-filter:blur(3px)"></div>
+<div style="position:absolute;left:0;right:0;bottom:0;background:#FFF6EC;border-radius:30px 30px 0 0;padding:10px 22px 30px">
+<div style="width:44px;height:5px;border-radius:999px;background:rgba(23,22,31,.16);margin:0 auto 20px"></div>
+<div style="display:flex;align-items:flex-start;gap:14px">
+<div style="width:72px;height:72px;flex:none;border-radius:20px;background:repeating-linear-gradient(135deg,#E4DDD0 0 7px,#DAD2C3 7px 14px)"></div>
+<div style="flex:1">
+<div style="font:400 40px/1 Jua,'DM Sans',sans-serif;color:#17161F">{{ sheetKo }}</div>
+<div style="height:5px"></div>
+<div style="font:500 13px/1.3 'DM Sans',system-ui,sans-serif;color:#E8552F">{{ sheetRo }}</div>
+<div style="font:400 14px/1.4 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.6)">{{ sheetEn }}</div>
+</div>
+<div style="width:46px;height:46px;flex:none;border-radius:16px;background:#12B5A5;box-shadow:0 4px 0 rgba(9,120,110,.9);display:flex;align-items:center;justify-content:center;cursor:pointer">
+<div style="width:0;height:0;border-left:13px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent;margin-left:3px"></div>
+</div>
+</div>
+<div style="height:20px"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<div style="padding:7px 12px;border-radius:999px;background:rgba(124,92,255,.12);color:#5B3EE8;font:700 11px/1 'DM Sans',system-ui,sans-serif">NOUN</div>
+<div style="padding:7px 12px;border-radius:999px;background:rgba(23,22,31,.07);color:rgba(23,22,31,.6);font:500 11px/1 'DM Sans',system-ui,sans-serif">{{ sheetTag }}</div>
+<div style="padding:7px 12px;border-radius:999px;background:rgba(23,22,31,.07);color:rgba(23,22,31,.6);font:500 11px/1 'DM Sans',system-ui,sans-serif">TOPIK 1</div>
+</div>
+<div style="height:18px"></div>
+<div style="background:#fff;border-radius:20px;padding:16px 18px">
+<div style="font:700 10.5px/1 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.4);letter-spacing:.12em">USE IT</div>
+<div style="height:10px"></div>
+<div style="font:400 19px/1.5 Jua,'DM Sans',sans-serif;color:#17161F">{{ sheetSentKo }}</div>
+<div style="font:400 12.5px/1.5 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.55)">{{ sheetSentEn }}</div>
+</div>
+<div style="height:20px"></div>
+<div onClick="{{ save }}" style="padding:18px;border-radius:18px;background:#E8552F;color:#FFF6EC;text-align:center;font:700 15px/1 'DM Sans',system-ui,sans-serif;box-shadow:0 5px 0 #B93A17;cursor:pointer">{{ saveLabel }}</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showTabs }}" hint-placeholder-val="{{ true }}">
+<div style="{{ tabBarStyle }}">
+<div onClick="{{ goAlbum }}" style="{{ tabAlbumStyle }}">
+<div style="width:20px;height:20px;border-radius:6px;border:2.5px solid currentColor"></div>
+<span style="font:700 10px/1 'DM Sans',system-ui,sans-serif">Album</span>
+</div>
+<div onClick="{{ goScan }}" style="display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;margin-top:-26px">
+<div style="width:62px;height:62px;border-radius:22px;background:#E8552F;box-shadow:0 6px 0 #B93A17;display:flex;align-items:center;justify-content:center">
+<div style="width:26px;height:26px;border-radius:999px;border:3.5px solid #FFF6EC"></div>
+</div>
+<span style="font:700 10px/1 'DM Sans',system-ui,sans-serif;color:#E8552F">Scan</span>
+</div>
+<div onClick="{{ goPractice }}" style="{{ tabPracticeStyle }}">
+<div style="width:20px;height:20px;border-radius:999px;border:2.5px solid currentColor"></div>
+<span style="font:700 10px/1 'DM Sans',system-ui,sans-serif">Practice</span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;left:20px;right:20px;bottom:112px;background:#12B5A5;border-radius:18px;padding:14px 18px;box-shadow:0 5px 0 rgba(9,120,110,.9);display:flex;align-items:center;gap:10px">
+<div style="width:26px;height:26px;border-radius:9px;background:rgba(255,255,255,.25);color:#fff;font:700 15px/26px 'DM Sans',sans-serif;text-align:center">✓</div>
+<div style="font:700 13px/1.3 'DM Sans',system-ui,sans-serif;color:#fff">{{ toast }}</div>
+</div>
+</sc-if>
+
+</div>
+</x-import>
+</div>
+</div>
+
+<div class="dv-opt" id="1b">
+<div class="dv-olabel"><a class="dv-oid" href="#1b">1b</a>Alt scan mode — point &amp; hold, one word at a time</div>
+<div class="dv-card" style="width:max-content;padding:18px;background:#EFE7DA">
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
+<div style="position:relative;height:100%;background:#17161F;overflow:hidden;font-family:'DM Sans',system-ui,sans-serif">
+<div style="position:absolute;inset:0;background:repeating-linear-gradient(115deg,#3A3742 0 14px,#332F3A 14px 28px)"></div>
+<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,transparent 128px,rgba(23,22,31,.78) 210px)"></div>
+<div style="position:absolute;left:50%;top:42%;width:236px;height:236px;transform:translate(-50%,-50%);border-radius:999px;border:3px solid rgba(255,246,236,.22)"></div>
+<div style="position:absolute;left:50%;top:42%;width:236px;height:236px;transform:translate(-50%,-50%);border-radius:999px;background:conic-gradient(#FFC93C 0 64%,transparent 64% 100%);mask:radial-gradient(circle,transparent 112px,#000 112px);-webkit-mask:radial-gradient(circle,transparent 112px,#000 112px)"></div>
+<div style="position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center">
+<div style="font:400 52px/1 Jua,sans-serif;color:#FFF6EC">의자</div>
+<div style="height:6px"></div>
+<div style="font:500 13px/1 'DM Sans',system-ui,sans-serif;color:#FFC93C">ui-ja</div>
+<div style="height:3px"></div>
+<div style="font:400 15px/1 'DM Sans',system-ui,sans-serif;color:rgba(255,246,236,.6)">chair</div>
+</div>
+<div style="position:absolute;left:0;right:0;top:76px;text-align:center;font:700 12px/1 'DM Sans',system-ui,sans-serif;color:rgba(255,246,236,.55);letter-spacing:.1em">HOLD TO CAPTURE</div>
+<div style="position:absolute;left:0;right:0;bottom:150px;text-align:center;font:400 10px/1 ui-monospace,Menlo,monospace;color:rgba(255,255,255,.3);letter-spacing:.14em">CAMERA FEED — PLACEHOLDER</div>
+<div style="position:absolute;left:24px;right:24px;bottom:52px;display:flex;align-items:center;gap:14px">
+<div style="flex:1;background:rgba(255,246,236,.1);backdrop-filter:blur(12px);border-radius:18px;padding:13px 16px">
+<div style="font:700 10px/1 'DM Sans',system-ui,sans-serif;color:rgba(255,246,236,.5);letter-spacing:.1em">TODAY</div>
+<div style="height:5px"></div>
+<div style="font:700 13px/1 'DM Sans',system-ui,sans-serif;color:#FFF6EC">4 of 5 objects scanned</div>
+</div>
+<div style="width:76px;height:76px;flex:none;border-radius:999px;background:#FFF6EC;box-shadow:0 0 0 5px rgba(255,246,236,.2);display:flex;align-items:center;justify-content:center">
+<div style="width:56px;height:56px;border-radius:999px;background:#E8552F"></div>
+</div>
+</div>
+</div>
+</x-import>
+</div>
+</div>
+
+<div class="dv-opt" id="1c">
+<div class="dv-olabel"><a class="dv-oid" href="#1c">1c</a>Logo — three concepts + app icon</div>
+<div class="dv-card" style="width:400px;padding:28px 26px 30px;background:#FFF6EC">
+<div style="font:700 10.5px/1 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.4);letter-spacing:.12em">CONCEPT A — EYES IN THE WORDMARK</div>
+<div style="height:14px"></div>
+<div style="display:flex;align-items:baseline;font:900 44px/1 Gabarito,system-ui,sans-serif;color:#17161F;letter-spacing:-.03em">
+<span>S</span><span style="font:400 40px/1 Jua,sans-serif;color:#E8552F;letter-spacing:-.02em">ㅇㅇ</span><span>Hangul</span>
+</div>
+<div style="height:8px"></div>
+<div style="font:400 12px/1.5 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.55)">The double “e” becomes ㅇ ㅇ — a Hangul letter that already looks like a pair of eyes. Reads as “SeeHangul” to anyone, teaches a jamo to learners.</div>
+<div style="height:26px;border-top:1px solid rgba(23,22,31,.1);margin-top:26px"></div>
+<div style="font:700 10.5px/1 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.4);letter-spacing:.12em">CONCEPT B — SYLLABLE BLOCK ICON</div>
+<div style="height:14px"></div>
+<div style="display:flex;align-items:center;gap:16px">
+<div style="width:84px;height:84px;border-radius:24px;background:#E8552F;box-shadow:0 5px 0 #B93A17;display:flex;align-items:center;justify-content:center"><span style="font:400 46px/1 Jua,sans-serif;color:#FFF6EC">한</span></div>
+<div style="width:60px;height:60px;border-radius:18px;background:#17161F;display:flex;align-items:center;justify-content:center"><span style="font:400 33px/1 Jua,sans-serif;color:#FFC93C">한</span></div>
+<div style="width:40px;height:40px;border-radius:12px;background:#12B5A5;display:flex;align-items:center;justify-content:center"><span style="font:400 22px/1 Jua,sans-serif;color:#FFF6EC">한</span></div>
+</div>
+<div style="height:10px"></div>
+<div style="font:400 12px/1.5 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.55)">Holds up at 40px on a home screen. Colorway swaps for seasonal events.</div>
+<div style="height:26px;border-top:1px solid rgba(23,22,31,.1);margin-top:26px"></div>
+<div style="font:700 10.5px/1 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.4);letter-spacing:.12em">CONCEPT C — LABEL BUBBLE</div>
+<div style="height:14px"></div>
+<div style="display:flex;align-items:center;gap:16px">
+<div style="position:relative">
+<div style="padding:14px 20px;border-radius:20px;background:#FFC93C;display:flex;align-items:center;gap:8px">
+<div style="width:26px;height:26px;border-radius:999px;border:3px solid #17161F"></div>
+<span style="font:400 30px/1 Jua,sans-serif;color:#17161F">한</span>
+</div>
+<div style="position:absolute;left:22px;bottom:-7px;width:16px;height:16px;background:#FFC93C;transform:rotate(45deg);border-radius:3px"></div>
+</div>
+<div style="font:900 24px/1 Gabarito,system-ui,sans-serif;color:#17161F;letter-spacing:-.02em">SeeHangul</div>
+</div>
+<div style="height:10px"></div>
+<div style="font:400 12px/1.5 'DM Sans',system-ui,sans-serif;color:rgba(23,22,31,.55)">The label the app puts on the world, with a lens inside it. Most literal of the three; also the most illustrative to reproduce at small sizes.</div>
+</div>
+</div>
+
+</div>
+<p class="dv-next">Try next: “build the onboarding and profile screens” · “make <a class="dv-oid" href="#1a">1a</a>’s practice a listening exercise” · “more logo directions off <a class="dv-oid" href="#1c">1c</a> concept A”</p>
+</section>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1400,&quot;height&quot;:1100},&quot;romanization&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Content&quot;},&quot;quizLength&quot;:{&quot;editor&quot;:&quot;int&quot;,&quot;default&quot;:3,&quot;min&quot;:1,&quot;max&quot;:3,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Content&quot;}}">
+const WORDS = [
+  { ko: '컵', ro: 'keop', en: 'Cup', tag: 'Kitchen', slot: 'photo: cup', m: 3 },
+  { ko: '창문', ro: 'chang-mun', en: 'Window', tag: 'Home', slot: 'photo: window', m: 2 },
+  { ko: '책', ro: 'chaek', en: 'Book', tag: 'Desk', slot: 'photo: book', m: 3 },
+  { ko: '가방', ro: 'ga-bang', en: 'Bag', tag: 'Street', slot: 'photo: bag', m: 1 },
+  { ko: '커피', ro: 'keo-pi', en: 'Coffee', tag: 'Café', slot: 'photo: coffee', m: 2 },
+];
+const SENT = {
+  '컵': ['컵이 책상 위에 있어요.', 'The cup is on the desk.'],
+  '창문': ['창문을 열어 주세요.', 'Please open the window.'],
+  '책': ['이 책은 재미있어요.', 'This book is interesting.'],
+  '의자': ['의자에 앉으세요.', 'Please sit on the chair.'],
+};
+const PINS = [
+  { ko: '컵', ro: 'keop', en: 'cup', tag: 'Kitchen', pos: { left: '32%', top: '30%' } },
+  { ko: '책', ro: 'chaek', en: 'book', tag: 'Desk', pos: { left: '62%', top: '55%' } },
+  { ko: '창문', ro: 'chang-mun', en: 'window', tag: 'Home', pos: { left: '38%', top: '76%' } },
+];
+const ALL_QUIZ = [
+  { prompt: 'Which one is this?', slot: 'photo: chair', answer: '의자', choices: [['의자','ui-ja'],['책상','chaek-sang'],['거울','geo-ul'],['문','mun']] },
+  { prompt: 'You scanned this yesterday. Name it.', slot: 'photo: coffee', answer: '커피', choices: [['우유','u-yu'],['커피','keo-pi'],['물','mul'],['차','cha']] },
+  { prompt: 'Which one is this?', slot: 'photo: window', answer: '창문', choices: [['창문','chang-mun'],['천장','cheon-jang'],['침대','chim-dae'],['화장실','hwa-jang-sil']] },
+];
+
+const P2_ALL = [
+  { ko: '컵', ro: 'keop', en: 'Cup', tag: 'Kitchen', m: 3 },
+  { ko: '책', ro: 'chaek', en: 'Book', tag: 'Desk', m: 3 },
+  { ko: '창문', ro: 'chang-mun', en: 'Window', tag: 'Home', m: 2 },
+  { ko: '커피', ro: 'keo-pi', en: 'Coffee', tag: 'Café', m: 2 },
+  { ko: '가방', ro: 'ga-bang', en: 'Bag', tag: 'Street', m: 1 },
+  { ko: '의자', ro: 'ui-ja', en: 'Chair', tag: 'Desk', m: 1 },
+];
+const P2_WORDS = P2_ALL.slice(0, 5);
+const P2_NEXT = P2_ALL[5];
+const P2_SENT = {
+  '컵': ['컵이 책상 위에 있어요.', 'The cup is on the desk.'],
+  '책': ['이 책은 재미있어요.', 'This book is interesting.'],
+  '창문': ['창문을 열어 주세요.', 'Please open the window.'],
+  '커피': ['커피 한 잔 주세요.', 'One coffee, please.'],
+  '가방': ['가방이 무거워요.', 'The bag is heavy.'],
+  '의자': ['의자에 앉으세요.', 'Please sit on the chair.'],
+};
+const P2_JAMO = {
+  '컵': [{ ch: 'ㅋ', sound: 'k' }, { ch: 'ㅓ', sound: 'eo' }, { ch: 'ㅂ', sound: 'p' }],
+  '책': [{ ch: 'ㅊ', sound: 'ch' }, { ch: 'ㅐ', sound: 'ae' }, { ch: 'ㄱ', sound: 'k' }],
+  '창문': [{ ch: 'ㅊ', sound: 'ch' }, { ch: 'ㅏ', sound: 'a' }, { ch: 'ㅇ', sound: 'ng' }],
+  '커피': [{ ch: 'ㅋ', sound: 'k' }, { ch: 'ㅓ', sound: 'eo' }, { ch: 'ㅍ', sound: 'p' }],
+  '가방': [{ ch: 'ㄱ', sound: 'g' }, { ch: 'ㅏ', sound: 'a' }, { ch: 'ㅇ', sound: 'ng' }],
+  '의자': [{ ch: 'ㅇ', sound: '—' }, { ch: 'ㅢ', sound: 'ui' }, { ch: 'ㅈ', sound: 'j' }],
+};
+const P2_QUIZ = [
+  { prompt: 'Which one did you scan?', slot: 'photo: chair', answer: '의자', choices: [['의자', 'ui-ja'], ['책상', 'chaek-sang'], ['거울', 'geo-ul'], ['문', 'mun']] },
+  { prompt: 'Name this one.', slot: 'photo: coffee', answer: '커피', choices: [['우유', 'u-yu'], ['커피', 'keo-pi'], ['물', 'mul'], ['차', 'cha']] },
+  { prompt: 'From your kitchen set.', slot: 'photo: cup', answer: '컵', choices: [['컵', 'keop'], ['그릇', 'geu-reut'], ['냉장고', 'naeng-jang-go'], ['숟가락', 'sut-ga-rak']] },
+];
+
+class Component extends DCLogic {
+  state = { screen: 'scan', sheet: null, saved: [], qi: 0, picked: null, right: 0, xp: 320, toast: null,
+    p2s: 'signin', p2goal: 5, p2nudge: true, p2capturing: false, p2captured: false, p2sheet: null, p2detail: null, p2saved: [],
+    p2qi: 0, p2picked: null, p2right: 0, p2xp: 340, p2roman: true, p2toast: null, p2today: 2 };
+
+  p2go = (p2s) => { clearTimeout(this._h); this.setState({ p2s, p2sheet: null, p2toast: null, p2capturing: false, p2captured: false }); };
+
+  p2holdStart = () => {
+    this.setState({ p2capturing: true });
+    clearTimeout(this._h);
+    this._h = setTimeout(() => this.setState({ p2captured: true, p2capturing: false, p2sheet: P2_NEXT }), 900);
+  };
+  p2holdEnd = () => { if (!this.state.p2captured) { clearTimeout(this._h); this.setState({ p2capturing: false }); } };
+
+  p2save = () => {
+    const w = this.state.p2sheet;
+    if (this.state.p2saved.indexOf(w.ko) > -1) return this.setState({ p2sheet: null });
+    this.setState({ p2saved: this.state.p2saved.concat(w.ko), p2sheet: null, p2xp: this.state.p2xp + 5,
+      p2today: this.state.p2today + 1, p2toast: w.ko + ' saved · +5 XP' });
+    clearTimeout(this._t2);
+    this._t2 = setTimeout(() => this.setState({ p2toast: null }), 2600);
+  };
+
+  p2next = () => {
+    const q = P2_QUIZ[this.state.p2qi];
+    const right = this.state.p2right + (this.state.p2picked === q.answer ? 1 : 0);
+    if (this.state.p2qi + 1 >= P2_QUIZ.length) this.setState({ p2s: 'done', p2right: right, p2picked: null, p2xp: this.state.p2xp + right * 10 });
+    else this.setState({ p2qi: this.state.p2qi + 1, p2picked: null, p2right: right });
+  };
+
+  t2Vals() {
+    const s = this.state;
+    const rom = s.p2roman;
+    const roStyle = { font: '600 12px/1.3 Figtree, system-ui, sans-serif', color: 'var(--color-accent-700)', display: rom ? 'block' : 'none' };
+    const q = P2_QUIZ[s.p2qi];
+    const answered = !!s.p2picked;
+    const correct = answered && s.p2picked === q.answer;
+    const album = P2_WORDS.concat(s.p2saved.filter(k => !P2_WORDS.some(w => w.ko === k)).map(k => P2_ALL.find(w => w.ko === k)).filter(Boolean));
+    const dot = (on) => ({ width: 14, height: 5, borderRadius: 999, background: on ? 'var(--color-accent-2)' : 'rgba(32,30,29,.14)' });
+    const tag = (t) => ({ padding: '6px 11px', borderRadius: 999, background: t === 'Kitchen' ? 'var(--color-accent-200)' : t === 'Desk' ? 'var(--color-accent-2-300)' : 'rgba(32,30,29,.07)',
+      color: t === 'Kitchen' ? 'var(--color-accent-700)' : t === 'Desk' ? 'var(--color-accent-2-700)' : 'rgba(32,30,29,.55)', font: '700 10px/1 Figtree, sans-serif' });
+    const tabS = (on, dark) => ({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, cursor: 'pointer',
+      color: on ? 'var(--color-accent)' : dark ? 'rgba(245,234,216,.45)' : 'rgba(32,30,29,.35)' });
+    const d = s.p2detail || P2_ALL[0];
+    const onScan = s.p2s === 'scan';
+    const screens = [['Sign in', 'signin'], ['Register', 'register'], ['Onboard 1', 'onboard'], ['Onboard 2', 'ob2'], ['Onboard 3', 'ob3'], ['Home', 'home'], ['Scan', 'scan'], ['Result card', 'result'], ['Album', 'album'], ['Word detail', 'detail'], ['Practice', 'practice'], ['Results', 'done'], ['Profile', 'me']];
+
+    return {
+      m40: 40, m64: 64, m72: 72, m96: 96, m112: 112, m136: 136, m140: 140, m180: 180, m220: 220, m240: 240,
+      p2dark: onScan,
+      p2isOnboard: s.p2s === 'onboard', p2isHome: s.p2s === 'home', p2isScan: onScan, p2isAlbum: s.p2s === 'album',
+      p2isDetail: s.p2s === 'detail', p2isPractice: s.p2s === 'practice', p2isDone: s.p2s === 'done', p2isMe: s.p2s === 'me',
+      p2isSignin: s.p2s === 'signin', p2isRegister: s.p2s === 'register', p2isOb2: s.p2s === 'ob2', p2isOb3: s.p2s === 'ob3',
+      p2showTabs: ['home', 'album', 'me', 'scan'].indexOf(s.p2s) > -1,
+      p2goHome: () => this.p2go('home'), p2goScan: () => this.p2go('scan'), p2goAlbum: () => this.p2go('album'),
+      p2goMe: () => this.p2go('me'), p2back: () => this.p2go('album'),
+      p2goSignin: () => this.p2go('signin'), p2goRegister: () => this.p2go('register'),
+      p2goOnboard: () => this.p2go('onboard'), p2goOb2: () => this.p2go('ob2'), p2goOb3: () => this.p2go('ob3'),
+      p2goals: [
+        { key: 3, title: '3 objects a day', sub: 'A minute. Good for busy weeks.' },
+        { key: 5, title: '5 objects a day', sub: 'The default. About two minutes.' },
+        { key: 8, title: '8 objects a day', sub: 'Serious. Expect to hunt for them.' },
+      ].map(g => {
+        const on = (s.p2goal ?? 5) === g.key;
+        return { title: g.title, sub: g.sub, pick: () => this.setState({ p2goal: g.key }),
+          style: { display: 'flex', alignItems: 'center', gap: 14, padding: '17px 18px', borderRadius: 24, cursor: 'pointer',
+            background: on ? 'var(--color-accent-200)' : 'var(--color-neutral-100)',
+            color: on ? 'var(--color-accent-700)' : 'var(--color-text)',
+            boxShadow: on ? 'inset 0 0 0 2.75px var(--color-accent)' : 'none' },
+          dotStyle: { width: 22, height: 22, flex: 'none', borderRadius: 999, border: '2.75px solid currentColor',
+            background: on ? 'currentColor' : 'transparent' } };
+      }),
+      p2nudgeTrack: { width: 52, height: 30, flex: 'none', borderRadius: 999, padding: 3, display: 'flex',
+        justifyContent: (s.p2nudge ?? true) ? 'flex-end' : 'flex-start', background: (s.p2nudge ?? true) ? 'var(--color-accent-2)' : 'rgba(32,30,29,.14)',
+        cursor: 'pointer', transition: 'background .2s' },
+      p2nudgeKnob: { width: 24, height: 24, borderRadius: 999, background: 'var(--color-bg)' },
+      p2toastStyle: { position: 'absolute', left: 22, right: 22, bottom: onScan ? 220 : 122, background: 'var(--color-accent-2)',
+        borderRadius: 22, padding: '15px 18px', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 10px 24px rgba(32,30,29,.18)' },
+      p2goPractice: () => { clearTimeout(this._h); this.setState({ p2s: 'practice', p2qi: 0, p2picked: null, p2right: 0, p2sheet: null, p2toast: null, p2captured: false }); },
+      p2toggleRoman: () => this.setState({ p2roman: !s.p2roman }),
+      p2xp: s.p2xp, p2toast: s.p2toast,
+
+      p2todayCount: Math.min(5, s.p2today),
+      p2goalTitle: s.p2today >= 5 ? 'Daily goal done' : 'Daily goal',
+      p2goalSub: s.p2today >= 5 ? 'Streak locked in. Anything else today is bonus XP.' : (5 - s.p2today) + ' more objects and today counts. Takes about two minutes.',
+      p2ringStyle: { width: 96, height: 96, flex: 'none', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: 'conic-gradient(var(--color-accent) 0 ' + Math.round(Math.min(5, s.p2today) / 5 * 100) + '%, rgba(32,30,29,.1) 0 100%)' },
+      p2due: P2_ALL.slice(0, 3).map(w => ({ ko: w.ko, en: w.en, open: () => this.setState({ p2detail: w, p2s: 'detail' }) })),
+
+      p2todayLine: Math.min(5, s.p2today) + ' of 5 objects today',
+      p2captured: s.p2captured, p2notCaptured: !s.p2captured,
+      p2holdHint: s.p2capturing ? 'READING…' : 'HOLD THE SHUTTER ON ANY OBJECT',
+      p2capKo: P2_NEXT.ko, p2capRo: P2_NEXT.ro, p2capEn: P2_NEXT.en,
+      p2capRoStyle: { font: '600 13px/1.3 Figtree, system-ui, sans-serif', color: 'var(--color-accent-200)', display: rom ? 'block' : 'none', marginBottom: 2 },
+      p2holdStart: this.p2holdStart, p2holdEnd: this.p2holdEnd,
+      p2holdRingStyle: { position: 'absolute', inset: -3, borderRadius: 999, border: '3px solid var(--color-accent)',
+        transform: 'scale(' + (s.p2capturing || s.p2captured ? 1 : 0.55) + ')', opacity: s.p2capturing || s.p2captured ? 1 : 0, transition: 'transform .85s ease-out, opacity .3s' },
+      p2shutterStyle: { width: s.p2capturing ? 44 : 58, height: s.p2capturing ? 44 : 58, borderRadius: 999, background: 'var(--color-bg)', transition: 'all .25s' },
+      p2romanPillStyle: { padding: '10px 15px', borderRadius: 999, cursor: 'pointer', backdropFilter: 'blur(10px)',
+        background: rom ? 'var(--color-accent)' : 'rgba(245,234,216,.16)', color: rom ? 'var(--color-neutral-100)' : 'rgba(245,234,216,.7)', font: '700 11px/1 Figtree, sans-serif' },
+      p2romanLabel: rom ? 'ROMANIZATION ON' : 'ROMANIZATION OFF',
+
+      p2album: album.map(w => ({ ko: w.ko, ro: w.ro, en: w.en, tag: w.tag, roStyle: { font: '600 12px/1 Figtree, sans-serif', color: 'var(--color-accent-700)', display: rom ? 'inline' : 'none' },
+        tagStyle: tag(w.tag), d1: dot(w.m >= 1), d2: dot(w.m >= 2), d3: dot(w.m >= 3), open: () => this.setState({ p2detail: w, p2s: 'detail' }) })),
+      p2albumCount: album.length,
+
+      p2detailKo: d.ko, p2detailRo: d.ro, p2detailEn: d.en, p2detailTag: d.tag, p2detailSlot: 'photo: ' + d.en.toLowerCase(),
+      p2detailRoStyle: { font: '600 14px/1.3 Figtree, sans-serif', color: 'var(--color-accent-700)', display: rom ? 'block' : 'none', marginBottom: 3 },
+      p2detailSentKo: (P2_SENT[d.ko] || ['', ''])[0], p2detailSentEn: (P2_SENT[d.ko] || ['', ''])[1],
+      p2jamo: (P2_JAMO[d.ko] || P2_JAMO['컵']),
+
+      p2sheet: !!s.p2sheet,
+      p2sheetKo: s.p2sheet && s.p2sheet.ko, p2sheetRo: s.p2sheet && s.p2sheet.ro, p2sheetEn: s.p2sheet && s.p2sheet.en,
+      p2sheetRoStyle: roStyle,
+      p2sheetSentKo: s.p2sheet && (P2_SENT[s.p2sheet.ko] || ['', ''])[0],
+      p2sheetSentEn: s.p2sheet && (P2_SENT[s.p2sheet.ko] || ['', ''])[1],
+      p2saveLabel: s.p2sheet && (s.p2saved.indexOf(s.p2sheet.ko) > -1 ? 'Already saved' : 'Save to album  +5 XP'),
+      p2save: this.p2save, p2closeSheet: () => this.setState({ p2sheet: null }),
+      p2openDetail: () => this.setState({ p2detail: s.p2sheet, p2s: 'detail', p2sheet: null }),
+
+      p2qPrompt: q.prompt, p2qSlot: q.slot,
+      p2quizCount: (s.p2qi + 1) + '/' + P2_QUIZ.length,
+      p2quizBar: { width: Math.round((s.p2qi + (answered ? 1 : 0)) / P2_QUIZ.length * 100) + '%', height: '100%', borderRadius: 999, background: 'var(--color-accent-2)', transition: 'width .3s' },
+      p2choices: q.choices.map(([ko, ro]) => {
+        const isAns = ko === q.answer, isPicked = s.p2picked === ko;
+        let bg = 'var(--color-neutral-100)', color = 'var(--color-text)', shadow = '0 4px 12px rgba(32,30,29,.06)';
+        if (answered && isAns) { bg = 'var(--color-accent-2)'; color = 'var(--color-bg)'; shadow = 'none'; }
+        else if (answered && isPicked) { bg = 'var(--color-accent)'; color = 'var(--color-neutral-100)'; shadow = 'none'; }
+        else if (answered) { bg = 'rgba(255,249,238,.5)'; color = 'rgba(32,30,29,.4)'; shadow = 'none'; }
+        return { ko, ro, pick: () => { if (!answered) this.setState({ p2picked: ko }); },
+          roStyle: { font: '600 12px/1 Figtree, sans-serif', opacity: .6, display: rom ? 'inline' : 'none' },
+          style: { display: 'flex', alignItems: 'center', gap: 10, padding: '16px 20px', borderRadius: 999, background: bg, color, boxShadow: shadow, cursor: answered ? 'default' : 'pointer', transition: 'background .15s' } };
+      }),
+      p2fbStyle: { visibility: answered ? 'visible' : 'hidden', background: answered ? (correct ? 'var(--color-accent-2-300)' : 'var(--color-accent-200)') : 'transparent',
+        color: correct ? 'var(--color-accent-2-800)' : 'var(--color-accent-700)', padding: '20px 24px 28px', borderRadius: '30px 30px 0 0' },
+      p2fbTitle: answered ? (correct ? '맞아요!' : '아니에요 — ' + q.answer) : '',
+      p2fbSub: answered ? (correct ? '+10 XP · you scanned this one yourself' : 'Back in tomorrow’s review pile') : '',
+      p2next: this.p2next,
+      p2earned: s.p2right * 10,
+      p2doneTitle: s.p2right === P2_QUIZ.length ? 'Clean sweep' : 'Session done',
+      p2doneLine: s.p2right + ' of ' + P2_QUIZ.length + ' right, and your streak is safe. Tomorrow’s pile is already smaller.',
+
+      p2tabBar: { position: onScan ? 'absolute' : 'relative', left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 26px 8px',
+        background: onScan ? 'rgba(32,30,29,.82)' : 'var(--color-neutral-100)', backdropFilter: onScan ? 'blur(16px)' : 'none',
+        borderTop: onScan ? '1px solid rgba(245,234,216,.12)' : '1px solid rgba(32,30,29,.07)' },
+      p2tabHome: tabS(s.p2s === 'home', onScan), p2tabAlbum: tabS(s.p2s === 'album', onScan), p2tabPractice: tabS(false, onScan), p2tabMe: tabS(s.p2s === 'me', onScan),
+
+      p2jump: screens.map(([label, key]) => ({
+        label,
+        go: () => { if (key === 'result') { clearTimeout(this._h); this.setState({ p2s: 'scan', p2captured: true, p2capturing: false, p2sheet: P2_NEXT, p2toast: null }); } else if (key === 'done') { clearTimeout(this._h); this.setState({ p2s: 'done', p2right: 3, p2picked: null, p2sheet: null, p2toast: null }); } else this.p2go(key); },
+        style: { padding: '7px 12px', borderRadius: 999, cursor: 'pointer', font: '600 11px/1 Figtree, system-ui, sans-serif',
+          background: (s.p2s === key || (key === 'result' && onScan && !!s.p2sheet)) ? 'var(--color-text)' : 'rgba(32,30,29,.09)',
+          color: (s.p2s === key || (key === 'result' && onScan && !!s.p2sheet)) ? 'var(--color-bg)' : 'rgba(32,30,29,.6)' },
+      })),
+    };
+  }
+
+  go = (screen) => this.setState({ screen, sheet: null, toast: null });
+  openWord = (w) => this.setState({ sheet: w });
+
+  save = () => {
+    const w = this.state.sheet;
+    const already = this.state.saved.indexOf(w.ko) > -1;
+    if (already) return this.setState({ sheet: null });
+    this.setState({ saved: this.state.saved.concat(w.ko), sheet: null, xp: this.state.xp + 5, toast: w.ko + ' added to your album  +5 XP' });
+    clearTimeout(this._t);
+    this._t = setTimeout(() => this.setState({ toast: null }), 2600);
+  };
+
+  pick = (ko) => { if (!this.state.picked) this.setState({ picked: ko }); };
+
+  next = () => {
+    const q = QUIZ[this.state.qi];
+    const ok = this.state.picked === q.answer;
+    const right = this.state.right + (ok ? 1 : 0);
+    if (this.state.qi + 1 >= QUIZ.length) {
+      this.setState({ screen: 'done', right, picked: null, xp: this.state.xp + right * 10 });
+    } else {
+      this.setState({ qi: this.state.qi + 1, picked: null, right });
+    }
+  };
+
+  renderVals() {
+    const s = this.state;
+    const romanize = this.props.romanization ?? true;
+    const QUIZ = ALL_QUIZ.slice(0, Math.max(1, Math.min(ALL_QUIZ.length, this.props.quizLength ?? 3)));
+    const q = QUIZ[s.qi];
+    const answered = !!s.picked;
+    const correct = answered && s.picked === q.answer;
+    const collectedWords = WORDS.concat(s.saved.filter(k => !WORDS.some(w => w.ko === k)).map(k => {
+      const p = PINS.find(x => x.ko === k) || { ko: k, ro: '', en: '', tag: '' };
+      return { ko: p.ko, ro: p.ro, en: p.en.charAt(0).toUpperCase() + p.en.slice(1), tag: p.tag, slot: 'photo: ' + p.en, m: 1 };
+    }));
+    const dot = (on) => ({ width: 16, height: 5, borderRadius: 999, background: on ? '#12B5A5' : 'rgba(23,22,31,.12)' });
+    const tab = (on) => ({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5, cursor: 'pointer', color: on ? '#E8552F' : 'rgba(23,22,31,.38)' });
+
+    return Object.assign(this.t2Vals(), {
+      isScan: s.screen === 'scan', isAlbum: s.screen === 'album', isPractice: s.screen === 'practice', isDone: s.screen === 'done',
+      showTabs: s.screen === 'scan' || s.screen === 'album',
+      xp: s.xp, streak: 12, toast: s.toast,
+      goScan: () => this.go('scan'), goAlbum: () => this.go('album'),
+      goPractice: () => this.setState({ screen: 'practice', qi: 0, picked: null, right: 0, sheet: null, toast: null }),
+
+      pins: PINS.map(p => ({
+        ko: p.ko, en: p.en,
+        open: () => this.openWord(p),
+        style: { position: 'absolute', left: p.pos.left, top: p.pos.top },
+      })),
+
+      collected: collectedWords.map(w => ({
+        ko: w.ko, en: w.en, slot: w.slot,
+        open: () => this.openWord(w),
+        d1: dot(w.m >= 1), d2: dot(w.m >= 2), d3: dot(w.m >= 3),
+      })),
+      collectedCount: collectedWords.length,
+      progressStyle: { width: Math.round(collectedWords.length / 240 * 100 * 8) + '%', maxWidth: '100%', height: '100%', borderRadius: 999, background: '#E8552F' },
+
+      sheet: !!s.sheet,
+      sheetKo: s.sheet && s.sheet.ko, sheetRo: s.sheet && s.sheet.ro,
+      sheetEn: s.sheet && (s.sheet.en.charAt(0).toUpperCase() + s.sheet.en.slice(1)),
+      sheetTag: s.sheet && s.sheet.tag,
+      sheetSentKo: s.sheet && (SENT[s.sheet.ko] || ['', ''])[0],
+      sheetSentEn: s.sheet && (SENT[s.sheet.ko] || ['', ''])[1],
+      saveLabel: s.sheet && (s.saved.indexOf(s.sheet.ko) > -1 ? 'Already in your album' : 'Save to album  +5 XP'),
+      save: this.save, closeSheet: () => this.setState({ sheet: null }),
+
+      q: { prompt: q.prompt, slot: q.slot },
+      quizBarStyle: { width: Math.round((s.qi + (answered ? 1 : 0)) / QUIZ.length * 100) + '%', height: '100%', borderRadius: 999, background: '#12B5A5', transition: 'width .3s' },
+      choices: q.choices.map(([ko, ro]) => {
+        const isPicked = s.picked === ko;
+        const isAnswer = ko === q.answer;
+        let bg = '#fff', color = '#17160F', shadow = '0 3px 0 rgba(23,22,31,.12)';
+        if (answered && isAnswer) { bg = '#12B5A5'; color = '#fff'; shadow = '0 3px 0 rgba(9,120,110,.9)'; }
+        else if (answered && isPicked) { bg = '#E8552F'; color = '#fff'; shadow = '0 3px 0 #B93A17'; }
+        else if (answered) { bg = 'rgba(255,255,255,.5)'; color = 'rgba(23,22,31,.4)'; }
+        return {
+          ko, ro, pick: () => this.pick(ko),
+          style: { display: 'flex', alignItems: 'center', gap: 10, padding: '15px 18px', borderRadius: 18, background: bg, color, boxShadow: shadow, cursor: answered ? 'default' : 'pointer', transition: 'background .15s' },
+        };
+      }),
+      feedbackStyle: {
+        background: answered ? (correct ? '#D8F3EF' : '#FBE0D8') : 'transparent',
+        color: '#17161F', padding: answered ? '18px 22px 26px' : '0 22px 26px',
+        borderRadius: '26px 26px 0 0', minHeight: answered ? 0 : 0,
+        visibility: answered ? 'visible' : 'hidden',
+      },
+      feedbackTitle: answered ? (correct ? '맞아요! Correct' : '아니에요 — it’s ' + q.answer) : '',
+      feedbackSub: answered ? (correct ? '+10 XP · you scanned this one yourself' : 'Saved for review tomorrow') : '',
+      next: this.next,
+      earned: s.right * 10,
+      doneLine: s.right + ' of ' + QUIZ.length + ' right. Your streak is safe for today — scan one new object to keep tomorrow easy.',
+
+      tabBarStyle: { position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 44px 8px', background: s.screen === 'scan' ? 'rgba(23,22,31,.86)' : '#FFF6EC', backdropFilter: 'blur(16px)', borderTop: s.screen === 'scan' ? '1px solid rgba(255,255,255,.08)' : '1px solid rgba(23,22,31,.07)' },
+      tabAlbumStyle: Object.assign(tab(s.screen === 'album'), s.screen === 'scan' && s.screen !== 'album' ? { color: 'rgba(255,246,236,.5)' } : {}),
+      tabPracticeStyle: Object.assign(tab(false), s.screen === 'scan' ? { color: 'rgba(255,246,236,.5)' } : {}),
+    });
+  }
+}
+</script>
+</body>
+</html>

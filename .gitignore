@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# Xcode — per-user state, regenerated on open
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# Build output
+build/
+DerivedData/
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Swift Package Manager
+.swiftpm/
+.build/
+
+# Claude Code worktrees
+.claude/worktrees/
+
+# Provider credentials — see Services/AuthConfig.swift
+SeeHangul/Resources/AuthSecrets.plist
