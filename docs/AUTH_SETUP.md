@@ -91,10 +91,11 @@ release:
   This build uses Figtree Bold to match the rest of the screen — a deliberate
   deviation. Swapping in `SignInWithAppleButton` removes the risk and costs the
   icon spacing.
-- **Google.** `Components/GoogleGlyph.swift` redraws the four-colour "G" from
-  the proportions of the official mark. Google's branding terms ask for their
-  supplied artwork, so replace it with the asset from their sign-in branding
-  page before shipping.
+- **Google.** `Components/GoogleGlyph.swift` draws Google's own artwork, kept
+  as a vector asset at `Assets.xcassets/Icons/GoogleG.imageset/google-g.svg`
+  with `preserves-vector-representation` on. The mark is a Google trademark and
+  appears only on the sign-in button, which is the use their branding
+  guidelines cover — do not restyle, recolour or crop it.
 
 ## Security notes
 
