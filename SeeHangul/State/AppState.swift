@@ -19,6 +19,11 @@ final class AppState {
     private(set) var xp: Int = 0
     var streakDays: Int = 12
     var bestStreak: Int = 19
+    /// Quiz questions answered, ever. The profile reports the ratio.
+    private(set) var answered: Int = 0
+    private(set) var correctAnswers: Int = 0
+    /// `Word.Room` raw values whose sticker has already been celebrated.
+    private(set) var acknowledgedStickers: [String] = []
 
     /// Global, toggled from the camera pill and from Profile. Hides every
     /// romanization line when off.
@@ -43,6 +48,29 @@ final class AppState {
 
     var level: Int { xp / 100 + 1 }
 
+    /// `nil` until the learner has answered something — the profile shows "—".
+    var quizAccuracy: Double? {
+        guard answered > 0 else { return nil }
+        return Double(correctAnswers) / Double(answered)
+    }
+
+    /// The first room the learner has filled but never been congratulated for.
+    /// A room fills at scan time; the reward screen is where it is handed over.
+    var pendingSticker: SessionResult.Sticker? {
+        for room in Word.Room.allCases {
+            let words = savedWords.filter { $0.room == room }
+            guard words.count >= AlbumSummary.wordsPerSticker,
+                  !acknowledgedStickers.contains(room.rawValue) else { continue }
+            // `savedWords` is newest first, so the oldest is last.
+            let glyph = words.last.map { String($0.hangul.prefix(1)) } ?? "한"
+            return SessionResult.Sticker(glyph: glyph,
+                                         room: room.rawValue,
+                                         collected: words.count,
+                                         total: AlbumSummary.wordsPerSticker)
+        }
+        return nil
+    }
+
     /// XP awarded for saving a scanned word.
     static let saveReward = 5
 
@@ -65,6 +93,9 @@ final class AppState {
         self.todayCount = snapshot.isToday ? snapshot.todayCount : 0
         self.streakDays = max(1, snapshot.streakDays)
         self.bestStreak = max(snapshot.bestStreak, streakDays)
+        self.answered = snapshot.answered
+        self.correctAnswers = snapshot.correctAnswers
+        self.acknowledgedStickers = snapshot.acknowledgedStickers
     }
 
     func isSaved(_ word: Word) -> Bool {
@@ -106,7 +137,10 @@ final class AppState {
                          todayCount: todayCount,
                          streakDays: streakDays,
                          bestStreak: bestStreak,
-                         day: Calendar.current.startOfDay(for: .now)))
+                         day: Calendar.current.startOfDay(for: .now),
+                         answered: answered,
+                         correctAnswers: correctAnswers,
+                         acknowledgedStickers: acknowledgedStickers))
     }
 
     private enum Key {

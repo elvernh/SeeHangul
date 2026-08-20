@@ -20,9 +20,50 @@ struct ScanStore {
         var streakDays: Int = 12
         var bestStreak: Int = 19
         var day: Date = .distantPast
+        /// Quiz questions answered, ever — the profile's accuracy denominator.
+        var answered: Int = 0
+        var correctAnswers: Int = 0
+        /// `Word.Room` raw values whose sticker the learner has already been shown.
+        var acknowledgedStickers: [String] = []
 
         var isToday: Bool {
             Calendar.current.isDateInToday(day)
+        }
+
+        init(words: [Word] = [],
+             xp: Int = 0,
+             todayCount: Int = 0,
+             streakDays: Int = 12,
+             bestStreak: Int = 19,
+             day: Date = .distantPast,
+             answered: Int = 0,
+             correctAnswers: Int = 0,
+             acknowledgedStickers: [String] = []) {
+            self.words = words
+            self.xp = xp
+            self.todayCount = todayCount
+            self.streakDays = streakDays
+            self.bestStreak = bestStreak
+            self.day = day
+            self.answered = answered
+            self.correctAnswers = correctAnswers
+            self.acknowledgedStickers = acknowledgedStickers
+        }
+
+        /// Hand-written so an `album.json` saved before quiz tracking existed
+        /// still loads. Synthesised decoding would fail on the missing keys and
+        /// empty the learner's album on upgrade.
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            words = try container.decodeIfPresent([Word].self, forKey: .words) ?? []
+            xp = try container.decodeIfPresent(Int.self, forKey: .xp) ?? 0
+            todayCount = try container.decodeIfPresent(Int.self, forKey: .todayCount) ?? 0
+            streakDays = try container.decodeIfPresent(Int.self, forKey: .streakDays) ?? 12
+            bestStreak = try container.decodeIfPresent(Int.self, forKey: .bestStreak) ?? 19
+            day = try container.decodeIfPresent(Date.self, forKey: .day) ?? .distantPast
+            answered = try container.decodeIfPresent(Int.self, forKey: .answered) ?? 0
+            correctAnswers = try container.decodeIfPresent(Int.self, forKey: .correctAnswers) ?? 0
+            acknowledgedStickers = try container.decodeIfPresent([String].self, forKey: .acknowledgedStickers) ?? []
         }
     }
 
