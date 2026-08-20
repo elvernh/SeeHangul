@@ -7,7 +7,9 @@ Two targets: `SeeHangulTests` (unit, Swift Testing) and `SeeHangulUITests` (XCUI
 | `SeeHangulTests` | `HangulTests.swift` | syllable decomposition, jamo sounds, non-Hangul input |
 | `SeeHangulTests` | `WordCatalogTests.swift` | label to word mapping, unique IDs, teaching content present |
 | `SeeHangulTests` | `SessionResultTests.swift` | XP scoring, clean-sweep copy, sticker label, equality |
+| `SeeHangulTests` | `AlbumSummaryTests.swift` | room chips, room filtering, sticker counts, subtitle copy |
 | `SeeHangulUITests` | `ScanFlowUITests.swift` | hold-to-capture saves to the album, early release cancels |
+| `SeeHangulUITests` | `AlbumFlowUITests.swift` | empty album copy, a row opens word detail, back restores the tab bar, "Practice this word" lands on the Practice tab |
 | `SeeHangulUITests` | `RewardFlowUITests.swift` | finishing a session shows the reward, "See your album" dismisses it |
 
 ## Run
@@ -27,7 +29,7 @@ xcodebuild test -project SeeHangul.xcodeproj -scheme SeeHangul \
   -only-testing:SeeHangulUITests/ScanFlowUITests
 ```
 
-**Read the case lines, not the summary.** A run can print `** TEST SUCCEEDED **` alongside `xcrun: error: unable to find utility "simctl"`. Confirm you see real `Test case '...' passed` lines with timings before calling the suite green — a full run currently prints 19 of them.
+**Read the case lines, not the summary.** A run can print `** TEST SUCCEEDED **` alongside `xcrun: error: unable to find utility "simctl"`. Confirm you see real `Test case '...' passed` lines with timings before calling the suite green — a full run currently prints 64 of them.
 
 ## A UI-test flake worth knowing
 

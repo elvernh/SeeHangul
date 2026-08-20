@@ -93,3 +93,25 @@ extension View {
                radius: 9, x: 0, y: 6)
     }
 }
+
+// MARK: - Room palette
+
+/// The album row and the word-detail tag row colour a room the same way. Two
+/// rooms carry the two brand voices; the rest stay quiet on `text` at 7%.
+extension Word.Room {
+    var tagBackground: Color {
+        switch self {
+        case .kitchen: Color.accent200
+        case .desk: Color.sage300
+        default: Color.ink.opacity(0.07)
+        }
+    }
+
+    var tagForeground: Color {
+        switch self {
+        case .kitchen: Color.accent700
+        case .desk: Color.sage700
+        default: Color.ink.opacity(0.55)
+        }
+    }
+}

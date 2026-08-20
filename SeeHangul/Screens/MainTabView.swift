@@ -13,6 +13,11 @@ struct MainTabView: View {
     var onFinishSession: () -> Void = {}
 
     @State private var selection: AppTab = .home
+    /// The album's push stack lives here so the tab bar can step aside for the
+    /// word-detail screen, which the handoff lists as a bar-free flow.
+    @State private var albumPath: [Word] = []
+
+    private var showsTabBar: Bool { albumPath.isEmpty }
 
     var body: some View {
         Group {
@@ -20,8 +25,7 @@ struct MainTabView: View {
             case .home:
                 HomeView()
             case .album:
-                ComingSoonView(title: "Album",
-                               message: "Every word you scan will live here, grouped by the room you found it in.")
+                AlbumView(path: $albumPath, onPractice: openPractice)
             case .practice:
                 ComingSoonView(title: "Practice",
                                message: "Quizzes built only from words you scanned yourself. Not built yet.",
@@ -37,8 +41,19 @@ struct MainTabView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.bg.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            TabBar(selection: $selection, onScan: onOpenCamera)
+            if showsTabBar {
+                TabBar(selection: $selection, onScan: onOpenCamera)
+                    .transition(.opacity)
+            }
         }
+        .animation(.easeInOut(duration: 0.2), value: showsTabBar)
+    }
+
+    /// "Practice this word" leaves the detail screen behind and lands on the
+    /// Practice tab — one door per action, per the turn-4 navigation pass.
+    private func openPractice() {
+        albumPath.removeAll()
+        selection = .practice
     }
 }
 

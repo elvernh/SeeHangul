@@ -44,11 +44,15 @@ ScanFlowModel ──► CameraSession.capture()  ──► UIImage
 
 **`SessionResult`** is what a finished practice session hands to the reward screen: `correct`, `total`, an optional `Sticker`, and the derived `xpEarned` (10 XP per correct answer), `title` and `summary`. It is a value type with no UI dependency, so the copy rules are unit-tested. `AppState.finish(_:)` applies the XP in one go at the end of the session, matching the prototype's scoring.
 
+**`AlbumSummary`** (`Model/`) is what screen 5 reads off `AppState.savedWords`: the room chips to offer (only rooms actually scanned, in case order), the words behind a chip, and the subtitle's object and sticker counts. Stickers are derived at five words per room, matching the reward screen's "Kitchen 5/5"; nothing persists them.
+
 **`Mascot`** (Ssiat) is drawn from SwiftUI shapes in `MascotShapes.swift` — six expressions, five animation loops. No image assets, no Lottie.
 
 ## Entry points
 
 `SeeHangulApp` registers the bundled fonts, then shows `RootView`. `RootView` is only a router: `AccountModel.isSignedIn` and `hasCompletedOnboarding` decide between auth, onboarding and home, owns the single `AppState` and `AccountModel` instances, injects them with `.environment(...)`, and presents the modal flows — `CameraScanView` and `RewardView` — as full-screen covers. It holds no layout of its own; the signed-in shell is `MainTabView`, which owns the tab selection and puts `TabBar` under whichever screen is showing.
+
+`MainTabView` also owns the album's push stack (`[Word]`). `AlbumView` binds to it, and the tab bar drops out of the safe-area inset while a word is pushed — the handoff lists Word detail as one of the bar-free focused flows. "Practice this word" clears the stack and selects the Practice tab rather than opening a second door to the quiz.
 
 Until Practice (screen 7) exists, its tab shows `ComingSoonView` with a single action that raises the reward screen with `SessionResult.demo`, so the flow stays reachable and testable. Replace that action with the real quiz when it lands.
 
