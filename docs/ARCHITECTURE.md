@@ -1,6 +1,8 @@
 # Architecture
 
-No backend, no database. Everything runs on device: Vision classifies the frame, a hand-curated catalog maps the label to a Korean word, `UserDefaults` plus a photo file store keeps the album.
+No backend, no database. Vision classifies the frame on device, a hand-curated catalog maps the label to a Korean word, `UserDefaults` plus a photo file store keeps the album.
+
+One thing does reach the network, and only when configured: an object Vision cannot place is sent to Gemini, which names it in Korean. Without a `GeminiAPIKey` the app is exactly as offline as it was — see [Labeling an unknown object](#labeling-an-unknown-object) and [OBJECT_LABELING.md](OBJECT_LABELING.md).
 
 ## Scan flow
 
@@ -17,20 +19,42 @@ ScanFlowModel ──► CameraSession.capture()  ──► UIImage
    │                                     label (e.g. "mug")
    │                                            ▼
    │                              WordCatalog.word(forLabel:)
-   │                                            │
-   ▼                                            ▼
+   │                                       hit  │  miss
+   │                              ┌─────────────┴─────────────┐
+   │                              │                           ▼
+   │                              │           GeminiLabeler.label(imageData:hints:)
+   │                              │                           │
+   │                              │                  LabelDraft.word (vetted)
+   │                              │                           │
+   ▼                              ▼                           ▼
  .captured ──► ScanResultSheet ──► AppState.save(word, photo:)
 ```
 
-`ScanFlowModel.Phase`: `idle → holding → reading → captured` on success, `→ missed` when nothing in the catalog matches. Releasing the hold early cancels back to `idle`. The phase drives every animation in `CameraScanView` — ring, shutter, hint copy (`holdHint`) — so animation changes belong in the model, not scattered in the view.
+`ScanFlowModel.Phase`: `idle → holding → reading → captured` on success, with `→ consulting` slotted in before `captured` when Vision missed and the fallback is configured, and `→ missed` when neither names anything. Releasing the hold early cancels back to `idle`. The phase drives every animation in `CameraScanView` — ring, shutter, hint copy (`holdHint`) — so animation changes belong in the model, not scattered in the view.
+
+### Labeling an unknown object
+
+The catalog covers a few dozen household objects. Anything else used to be a dead end; now it goes to Gemini.
+
+The stages, in order, each one a smaller net than the last:
+
+1. **`ObjectRecognizer`** returns `.unrecognised(hints:)` carrying Vision's own top guesses. They are passed along as context — the model reads them and ignores them when they are wrong.
+2. **`GeminiLabeler`** (`Services/`) posts the downscaled JPEG plus those hints to `generateContent` with a `responseSchema`, so the model must answer in the shape of a `LabelDraft`. Its `init?` returns nil without a key, which is how the whole feature switches off. Every failure — no network, timeout, HTTP error, blocked prompt, prose instead of JSON — returns nil rather than throwing. A miss is a fine answer.
+3. **`LabelDraft`** (`Model/`) is the vetting seam, and the reason this is testable without a network. Its `word` property rejects an answer that is not written in Hangul, has no romanization, gloss or example sentence, or rambles past twelve syllables; it clamps `topikLevel` into 1–6 and falls back to `.home` for a room it does not know. A word we already curate is returned from `WordCatalog` instead, because the handwritten sentence beats a generated one.
+
+From there the word is an ordinary `Word` — it saves, appears in the album, and feeds the quiz like any other.
+
+**`LabelingConfig`** and **`Secrets`** (`Services/`) read `AuthSecrets.plist`: `GeminiAPIKey` switches the fallback on, `GeminiModel` optionally pins a different model. `Secrets` is the one plist reader, shared with `AuthConfig`. See [OBJECT_LABELING.md](OBJECT_LABELING.md).
+
+A bundled key is extractable from a shipped IPA. That is fine for a development build; a released one needs the call to go through a server that holds the key.
 
 ## Pieces
 
 **`CameraSession`** wraps `AVCaptureSession`. Owns permission request and async still capture. On the simulator there is no camera; `CameraPreview` shows a placeholder and the flow falls back to `demoOutcome`.
 
-**`ObjectRecognizer`** runs `VNClassifyImageRequest` on the captured frame, filters by confidence, and returns `Outcome.recognised(Word)` or `.unrecognised`. It does not know about Korean — it only produces an English label.
+**`ObjectRecognizer`** runs `VNClassifyImageRequest` on the captured frame, filters by confidence, and returns `Outcome.recognised(Word)` or `.unrecognised(hints:)`. It does not know about Korean — it only produces an English label. It never calls the network; the fallback is `ScanFlowModel`'s decision, not its own.
 
-**`WordCatalog`** is the curated bridge. Each `CatalogEntry` pairs a `Word` with classifier aliases. Lookup tries exact alias match, then token overlap, then a looser contains match. Extending vocabulary means adding an entry here with its aliases, not retraining anything.
+**`WordCatalog`** is the curated bridge. Each `CatalogEntry` pairs a `Word` with classifier aliases. Lookup tries exact alias match, then token overlap, then a looser contains match. Adding an entry here is still how you teach a word properly — the Gemini fallback widens the net, it does not replace curation, and a curated entry always wins when both name the same word.
 
 **`Word`** is the unit of learning: `hangul`, `romanization`, `gloss`, `room`, `topikLevel`, an example `Sentence`, plus per-user fields (`masteryLevel`, `photoRef`, `scannedAt`). Its `id` is the Hangul string, so a word cannot be saved twice. `jamo` decomposes the syllables via `Hangul`.
 

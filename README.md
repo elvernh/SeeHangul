@@ -26,6 +26,10 @@ Bundle ID: `com.elvernh.SeeHangul`
 Sign in with Apple and Google sign-in both need one setup step each before they
 work — see [docs/AUTH_SETUP.md](docs/AUTH_SETUP.md).
 
+Scanning works out of the box for the objects `WordCatalog` teaches. To have
+Gemini name the rest, add a key — see
+[docs/OBJECT_LABELING.md](docs/OBJECT_LABELING.md).
+
 ## Layout
 
 ```
@@ -73,6 +77,7 @@ Anything inside `SeeHangul/`, `SeeHangulTests/` and `SeeHangulUITests/` is picke
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) — branch, commit and PR rules (full version: [docs/workflow.md](docs/workflow.md))
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the scan flow fits together
+- [docs/OBJECT_LABELING.md](docs/OBJECT_LABELING.md) — the Gemini fallback for objects the catalog does not know
 - [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) — tokens and the Theme API
 - [docs/TESTING.md](docs/TESTING.md) — running tests, UI-test launch flags
 - [docs/ROADMAP.md](docs/ROADMAP.md) — which of the nine screens exist
