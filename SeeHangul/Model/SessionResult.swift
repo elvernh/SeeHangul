@@ -42,11 +42,6 @@ struct SessionResult: Equatable, Identifiable {
         }
     }
 
-    /// Stands in until Practice (screen 7) produces real sessions.
-    static let demo = SessionResult(correct: 3,
-                                    total: 3,
-                                    sticker: .init(glyph: "한", room: "Kitchen", collected: 5, total: 5))
-
     struct Sticker: Equatable {
         /// The Hangul glyph shown in the chip's circle.
         var glyph: String

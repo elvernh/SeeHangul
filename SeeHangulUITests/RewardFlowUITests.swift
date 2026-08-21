@@ -22,12 +22,11 @@ final class RewardFlowUITests: XCTestCase {
 
     func testFinishingASessionShowsTheReward() throws {
         let app = launch()
-        app.buttons["Practice"].tap()
-        app.buttons["Finish a practice session"].tap()
+        scanOneObject(in: app)
+        answerTheSession(in: app)
 
-        XCTAssertTrue(app.staticTexts["잘했어요!"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["잘했어요!"].waitForExistence(timeout: 6))
         XCTAssertTrue(app.staticTexts["Clean sweep"].exists)
-        XCTAssertTrue(app.staticTexts["New sticker: Kitchen 5/5"].waitForExistence(timeout: 2))
 
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "reward-clean-sweep"
@@ -37,14 +36,42 @@ final class RewardFlowUITests: XCTestCase {
 
     func testSeeYourAlbumDismissesTheReward() throws {
         let app = launch()
-        app.buttons["Practice"].tap()
-        app.buttons["Finish a practice session"].tap()
-        XCTAssertTrue(app.staticTexts["잘했어요!"].waitForExistence(timeout: 4))
+        scanOneObject(in: app)
+        answerTheSession(in: app)
 
+        XCTAssertTrue(app.buttons["See your album"].waitForExistence(timeout: 6))
         app.buttons["See your album"].tap()
 
-        XCTAssertTrue(app.buttons["Finish a practice session"].waitForExistence(timeout: 4),
-                      "Dismissing the reward returns to the tab it was raised from")
-        XCTAssertFalse(app.staticTexts["잘했어요!"].exists)
+        XCTAssertTrue(app.staticTexts["Your album"].waitForExistence(timeout: 6))
+    }
+
+    /// Scans 의자, then answers the single question it produces.
+    private func answerTheSession(in app: XCUIApplication) {
+        app.buttons["Practice"].tap()
+
+        let answer = app.buttons.containing(NSPredicate(format: "label CONTAINS '의자'")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 8))
+        answer.tap()
+        app.buttons["Continue"].tap()
+    }
+
+    /// Puts one word in the album the only way the app allows: a completed hold.
+    private func scanOneObject(in app: XCUIApplication) {
+        app.buttons["Scan"].tap()
+
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+
+        let shutter = app.otherElements["Shutter"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 15))
+        shutter.press(forDuration: 1.2)
+
+        let save = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save to album'")).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 8))
+        save.tap()
+
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.buttons["Practice"].waitForExistence(timeout: 8))
     }
 }

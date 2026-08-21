@@ -13,7 +13,6 @@ struct RootView: View {
                                              resettingAccount: LaunchFlags.resetsAccount)
     @State private var isRegistering = false
     @State private var isScanning = false
-    @State private var reward: SessionResult?
 
     var body: some View {
         Group {
@@ -22,10 +21,7 @@ struct RootView: View {
             } else if !account.hasCompletedOnboarding {
                 OnboardingView(onFinish: account.completeOnboarding)
             } else {
-                MainTabView(
-                    onOpenCamera: { isScanning = true },
-                    onFinishSession: { reward = .demo }
-                )
+                MainTabView(onOpenCamera: { isScanning = true })
             }
         }
         .animation(.easeInOut(duration: 0.25), value: account.isSignedIn)
@@ -36,15 +32,6 @@ struct RootView: View {
         .fullScreenCover(isPresented: $isScanning) {
             CameraScanView()
                 .environment(album)
-        }
-        .fullScreenCover(item: $reward) { result in
-            RewardView(result: result,
-                       onSeeAlbum: { reward = nil },
-                       onScanAgain: {
-                           reward = nil
-                           isScanning = true
-                       })
-            .onAppear { album.finish(result, answers: []) }
         }
     }
 
