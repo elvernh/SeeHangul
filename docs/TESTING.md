@@ -8,9 +8,14 @@ Two targets: `SeeHangulTests` (unit, Swift Testing) and `SeeHangulUITests` (XCUI
 | `SeeHangulTests` | `WordCatalogTests.swift` | label to word mapping, unique IDs, teaching content present |
 | `SeeHangulTests` | `SessionResultTests.swift` | XP scoring, clean-sweep copy, sticker label, equality |
 | `SeeHangulTests` | `AlbumSummaryTests.swift` | room chips, room filtering, sticker counts, subtitle copy |
+| `SeeHangulTests` | `QuizTests.swift` | session shape, answer selection, catalog padding, tokenization, word bank, grading |
+| `SeeHangulTests` | `PracticeModelTests.swift` | first tap locks, Check gating, feedback copy, session result |
+| `SeeHangulTests` | `AppStateQuizTests.swift` | mastery clamping, accuracy counters, sticker acknowledgement, legacy snapshot decoding |
 | `SeeHangulUITests` | `ScanFlowUITests.swift` | hold-to-capture saves to the album, early release cancels |
 | `SeeHangulUITests` | `AlbumFlowUITests.swift` | empty album copy, a row opens word detail, back restores the tab bar, "Practice this word" lands on the Practice tab |
-| `SeeHangulUITests` | `RewardFlowUITests.swift` | finishing a session shows the reward, "See your album" dismisses it |
+| `SeeHangulUITests` | `RewardFlowUITests.swift` | a real answered session shows the reward, "See your album" lands on the album |
+| `SeeHangulUITests` | `PracticeFlowUITests.swift` | empty-album state, a session answered to the reward, the miss panel |
+| `SeeHangulUITests` | `ProfileUITests.swift` | the stat grid reads real numbers, romanization toggle reaches the album |
 
 ## Run
 
@@ -29,7 +34,7 @@ xcodebuild test -project SeeHangul.xcodeproj -scheme SeeHangul \
   -only-testing:SeeHangulUITests/ScanFlowUITests
 ```
 
-**Read the case lines, not the summary.** A run can print `** TEST SUCCEEDED **` alongside `xcrun: error: unable to find utility "simctl"`. Confirm you see real `Test case '...' passed` lines with timings before calling the suite green — a full run currently prints 64 of them.
+**Read the case lines, not the summary.** A run can print `** TEST SUCCEEDED **` alongside `xcrun: error: unable to find utility "simctl"`. Confirm you see real `Test case '...' passed` lines with timings before calling the suite green — a full run currently prints 111 of them.
 
 ## A UI-test flake worth knowing
 

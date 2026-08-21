@@ -69,8 +69,8 @@ final class AlbumFlowUITests: XCTestCase {
         XCTAssertTrue(practice.waitForExistence(timeout: 5))
         practice.tap()
 
-        XCTAssertTrue(app.buttons["Finish a practice session"].waitForExistence(timeout: 5),
-                      "The button should land on the Practice tab")
+        XCTAssertTrue(app.buttons.matching(identifier: "quiz.choice").firstMatch.waitForExistence(timeout: 8),
+                      "The button should land on the Practice tab, with a question ready")
     }
 
     // MARK: - Helpers
