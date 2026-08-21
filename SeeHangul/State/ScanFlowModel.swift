@@ -76,6 +76,27 @@ final class ScanFlowModel {
         }
     }
 
+    /// A pin in the live feed was tapped. The word is already named, so this
+    /// skips the hold and the read entirely — all that is left is a still for
+    /// the album, and the sheet.
+    func present(_ word: Word, camera: CameraSession) {
+        guard phase == .idle || phase == .missed else { return }
+        phase = .reading
+
+        holdTask = Task { [weak self] in
+            let photo = await camera.capturePhoto()
+            guard !Task.isCancelled else { return }
+            self?.reveal(word, photo: photo)
+        }
+    }
+
+    private func reveal(_ word: Word, photo: UIImage?) {
+        self.word = word
+        capture = photo
+        phase = .captured
+        isShowingSheet = true
+    }
+
     /// Releasing before the ring completes cancels the capture.
     func endHold() {
         guard phase == .holding else { return }

@@ -14,12 +14,21 @@ struct CameraScanView: View {
 
     @State private var camera = CameraSession()
     @State private var scan = ScanFlowModel()
+    @State private var live = LiveLabelModel()
     @State private var toast: ToastMessage?
+
+    /// The pins only own the viewfinder while nothing else does — a hold, a
+    /// captured word, or the sheet all take it back.
+    private var isShowingPins: Bool {
+        scan.phase == .idle && !scan.isShowingSheet
+    }
 
     var body: some View {
         ZStack {
             feed
             vignette
+
+            livePins
 
             reticle
 
@@ -58,9 +67,25 @@ struct CameraScanView: View {
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: toast)
         .task {
             await camera.start()
+            switch camera.status {
+            case .running:
+                live.start(camera: camera)
+            case .unavailable:
+                // No camera on this device — drift the demo pins so the overlay
+                // is still there to look at in the simulator and the UI tests.
+                live.startDemo()
+            case .idle, .denied:
+                // Nothing to label, and a pin over the "access is off" notice
+                // would only be a lie.
+                break
+            }
+        }
+        .onChange(of: isShowingPins) { _, showing in
+            camera.setLiveDetection(showing)
         }
         .onDisappear {
             scan.reset()
+            live.stop()
             camera.stop()
         }
     }
@@ -112,6 +137,37 @@ struct CameraScanView: View {
         }
     }
 
+    // MARK: - Live labels
+
+    /// One card per object Vision is currently naming, glued to where it sits
+    /// in the feed. Tapping one skips the hold and opens the word.
+    private var livePins: some View {
+        GeometryReader { proxy in
+            let geometry = PreviewGeometry(viewSize: proxy.size, frameSize: live.frameSize)
+
+            if geometry.isUsable {
+                let anchors = geometry.pinAnchors(forVision: live.tracks.map(\.bounds))
+
+                ZStack(alignment: .topLeading) {
+                    ForEach(Array(zip(live.tracks, anchors)), id: \.0.id) { track, anchor in
+                        ObjectLabelPin(word: track.word,
+                                       showsRomanization: album.romanizationEnabled,
+                                       isSaved: album.isSaved(track.word)) {
+                            scan.present(track.word, camera: camera)
+                        }
+                        .position(anchor)
+                        .transition(.opacity.combined(with: .scale(scale: 0.86)))
+                    }
+                }
+                .animation(.spring(response: 0.3, dampingFraction: 0.82), value: live.tracks)
+            }
+        }
+        .ignoresSafeArea()
+        .opacity(isShowingPins ? 1 : 0)
+        .allowsHitTesting(isShowingPins)
+        .animation(.easeOut(duration: 0.2), value: isShowingPins)
+    }
+
     // MARK: - Reticle
 
     private var reticle: some View {
@@ -158,7 +214,9 @@ struct CameraScanView: View {
                     .font(AppFont.ui(15))
                     .foregroundStyle(Color.bg.opacity(0.6))
             }
-        } else {
+        } else if scan.phase != .idle || live.tracks.isEmpty {
+            // The pins say "there is something here" better than the hint does,
+            // so it stands down while any are up.
             Text(scan.holdHint)
                 .font(AppFont.ui(12, .semibold))
                 .tracking(1.2)

@@ -78,8 +78,50 @@ final class ScanFlowUITests: XCTestCase {
 
         let saveButton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save to album'")).firstMatch
         XCTAssertFalse(saveButton.waitForExistence(timeout: 3), "A short hold must not capture")
-        XCTAssertTrue(app.staticTexts["HOLD THE SHUTTER ON ANY OBJECT"].waitForExistence(timeout: 5),
-                      "The viewfinder should be back to its idle prompt")
+
+        // A hold takes the viewfinder off the live labels, so their coming
+        // back is what says the flow is idle again.
+        XCTAssertTrue(app.buttons["컵, Cup"].waitForExistence(timeout: 8),
+                      "The viewfinder should be back to labelling what it sees")
+    }
+
+    func testTappingALiveLabelOpensTheWordWithoutAHold() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestingSkipOnboarding", "-uiTestingResetAlbum"]
+        app.launch()
+
+        app.buttons["Scan"].tap()
+        allowCameraAccessIfAsked()
+
+        XCTAssertTrue(app.otherElements["Shutter"].waitForExistence(timeout: 15),
+                      "The camera screen should show a shutter")
+
+        // Without a camera the overlay drifts stand-in pins, so the label is
+        // one of the demo words rather than whatever is really in frame.
+        let pin = app.buttons["컵, Cup"]
+        let appeared = pin.waitForExistence(timeout: 10)
+        if !appeared {
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "tree-at-camera"
+            tree.lifetime = .keepAlways
+            add(tree)
+        }
+        XCTAssertTrue(appeared,
+                      "A recognised object should carry a label in the live feed")
+        attachScreenshot(named: "05-live-labels")
+
+        pin.tap()
+
+        let saveButton = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save to album'")).firstMatch
+        XCTAssertTrue(saveButton.waitForExistence(timeout: 8),
+                      "Tapping a label should open the word straight away, no hold needed")
+        saveButton.tap()
+
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 8),
+                      "Closing the camera should land back on the tab bar")
+        XCTAssertTrue(app.staticTexts["컵"].waitForExistence(timeout: 5),
+                      "The word behind the label should be the one saved")
     }
 
     /// Home's goal ring is one accessibility element reading "n of m objects

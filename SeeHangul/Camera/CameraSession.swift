@@ -28,9 +28,21 @@ final class CameraSession: NSObject {
     @ObservationIgnored let session = AVCaptureSession()
 
     @ObservationIgnored private let output = AVCapturePhotoOutput()
+    @ObservationIgnored private let videoOutput = AVCaptureVideoDataOutput()
     @ObservationIgnored private let queue = DispatchQueue(label: "com.elvernh.SeeHangul.camera")
+    @ObservationIgnored private let frameDetector = FrameDetector()
     @ObservationIgnored private var isConfigured = false
     @ObservationIgnored private var captureContinuation: CheckedContinuation<UIImage?, Never>?
+
+    /// A pass of live detections every time one completes. Ends when the
+    /// session goes away.
+    @ObservationIgnored var detections: AsyncStream<DetectionFrame> { frameDetector.frames }
+
+    /// Pauses the live pass without tearing the session down, so a hold gets
+    /// the whole camera to itself.
+    func setLiveDetection(_ enabled: Bool) {
+        frameDetector.setEnabled(enabled, on: queue)
+    }
 
     // MARK: - Lifecycle
 
@@ -86,6 +98,24 @@ final class CameraSession: NSObject {
         }
         session.addInput(input)
         session.addOutput(output)
+
+        // The live pass is a bonus, not a requirement — a device that will not
+        // give us video frames still captures stills and still teaches words.
+        videoOutput.alwaysDiscardsLateVideoFrames = true
+        videoOutput.videoSettings = [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
+        ]
+        videoOutput.setSampleBufferDelegate(frameDetector, queue: queue)
+        if session.canAddOutput(videoOutput) {
+            session.addOutput(videoOutput)
+            // Deliver frames upright so Vision's boxes line up with the
+            // preview without a second coordinate flip.
+            if let connection = videoOutput.connection(with: .video),
+               connection.isVideoRotationAngleSupported(90) {
+                connection.videoRotationAngle = 90
+            }
+        }
+
         session.commitConfiguration()
 
         isConfigured = true

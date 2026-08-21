@@ -30,6 +30,48 @@ ScanFlowModel ──► CameraSession.capture()  ──► UIImage
  .captured ──► ScanResultSheet ──► AppState.save(word, photo:)
 ```
 
+### Labels that follow the object
+
+The hold above is one deliberate act. Alongside it the viewfinder names what it
+already sees, continuously, and pins a card to it:
+
+```
+CameraSession (AVCaptureVideoDataOutput, capture queue)
+   │  CMSampleBuffer, throttled to 5 Hz
+   ▼
+FrameDetector ──► LiveObjectDetector.detect(in:)
+   │                 VNGenerateObjectnessBasedSaliencyImageRequest   → boxes
+   │                 VNClassifyImageRequest on each cropped box      → labels
+   │                 WordCatalog.word(forLabel:)                     → words
+   │  AsyncStream<DetectionFrame>  (plain values, safe to cross actors)
+   ▼
+LiveLabelModel ──► ObjectTrackSet.update(with:at:)
+   │                 match by word, ease towards the new box, forget the stale
+   ▼
+CameraScanView ──► PreviewGeometry.pinAnchors(forVision:) ──► ObjectLabelPin
+```
+
+Why two Vision passes: `VNClassifyImageRequest` reports what a picture is *of*,
+never where anything sits, so saliency draws the boxes and classification names
+each one. Detection runs at 5 Hz but a pin has to look glued on at 60, and
+`ObjectTrackSet` is what closes that gap — it keeps a track's identity across
+passes, eases its box towards each new sighting rather than snapping, waits for
+a second sighting before drawing anything, and keeps a pin alive for ~0.7s after
+the detector loses sight of it. All of it is pure value logic, which is why it
+is tested directly rather than through a running camera.
+
+`PreviewGeometry` is the other half: the preview fills the screen with
+`resizeAspectFill`, so part of every frame is cropped off-screen and Vision's
+normalised bottom-left rectangles do not map onto the view by themselves. It
+also spreads pins that would otherwise stack into a pile.
+
+This path never touches the network — it is on-device Vision and the curated
+catalog, nothing else. The Gemini fallback stays where it was, on a completed
+hold. Tapping a pin skips the hold entirely: `ScanFlowModel.present(_:camera:)`
+grabs a still for the album and opens the sheet. Pins stand down while a hold,
+a captured word, or the sheet owns the viewfinder, and the centre hint stands
+down while any pin is up.
+
 `ScanFlowModel.Phase`: `idle → holding → reading → captured` on success, with `→ consulting` slotted in before `captured` when Vision missed and the fallback is configured, and `→ missed` when neither names anything. Releasing the hold early cancels back to `idle`. The phase drives every animation in `CameraScanView` — ring, shutter, hint copy (`holdHint`) — so animation changes belong in the model, not scattered in the view.
 
 ### Labeling an unknown object
@@ -50,7 +92,15 @@ A bundled key is extractable from a shipped IPA. That is fine for a development 
 
 ## Pieces
 
-**`CameraSession`** wraps `AVCaptureSession`. Owns permission request and async still capture. On the simulator there is no camera; `CameraPreview` shows a placeholder and the flow falls back to `demoOutcome`.
+**`CameraSession`** wraps `AVCaptureSession`. Owns permission request, async still capture, and the video output that feeds live detection (`setLiveDetection(_:)` pauses that without tearing the session down). On the simulator there is no camera; `CameraPreview` shows a placeholder, the hold falls back to `demoOutcome`, and `LiveLabelModel.startDemo()` drifts stand-in pins so the overlay is still there to see. A *denied* camera gets neither — a pin over the "access is off" notice would only be a lie.
+
+**`FrameDetector`** (`Camera/`) is the video output's delegate. It throttles to 5 Hz, drops late frames, and yields `DetectionFrame` values down an `AsyncStream`. Everything it touches stays on the one serial capture queue, and only plain values cross to the main actor — that is what keeps the whole path free of `@unchecked` hand-waving anywhere but the one place it is justified.
+
+**`LiveObjectDetector`** (`Camera/`) runs the two Vision passes and maps each result through `WordCatalog`. Raw classifier labels never surface here either.
+
+**`ObjectTrackSet`** (`Model/`) turns intermittent sightings into steady pins: identity by word, eased motion, a two-sighting floor before drawing, a memory that outlives a blurred frame, and a cap of three so the viewfinder is not a wall of cards.
+
+**`PreviewGeometry`** (`Camera/`) maps Vision's normalised rectangles onto the aspect-filled preview and lays out the pins so two nearby objects do not stack their labels.
 
 **`ObjectRecognizer`** runs `VNClassifyImageRequest` on the captured frame, filters by confidence, and returns `Outcome.recognised(Word)` or `.unrecognised(hints:)`. It does not know about Korean — it only produces an English label. It never calls the network; the fallback is `ScanFlowModel`'s decision, not its own.
 
