@@ -15,7 +15,7 @@ Two targets: `SeeHangulTests` (unit, Swift Testing) and `SeeHangulUITests` (XCUI
 | `SeeHangulUITests` | `AlbumFlowUITests.swift` | empty album copy, a row opens word detail, back restores the tab bar, "Practice this word" lands on the Practice tab |
 | `SeeHangulUITests` | `RewardFlowUITests.swift` | a real answered session shows the reward, "See your album" lands on the album |
 | `SeeHangulUITests` | `PracticeFlowUITests.swift` | empty-album state, a session answered to the reward, the miss panel |
-| `SeeHangulUITests` | `ProfileUITests.swift` | the stat grid reads real numbers, romanization toggle reaches the album |
+| `SeeHangulUITests` | `ProfileUITests.swift` | the stat grid reads real numbers, the romanization toggle reaches word detail |
 
 ## Run
 

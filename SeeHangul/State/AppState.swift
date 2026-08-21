@@ -82,7 +82,13 @@ final class AppState {
          resettingStore: Bool = false) {
         self.defaults = defaults
         self.store = store
-        if resettingStore { store.reset() }
+        if resettingStore {
+            store.reset()
+            // The settings live in `defaults`, not in the store, so a reset
+            // launch has to clear them too — otherwise a UI test that flips a
+            // switch leaves it flipped for every run after it.
+            Key.all.forEach(defaults.removeObject(forKey:))
+        }
         self.romanizationEnabled = defaults.object(forKey: Key.romanization) as? Bool ?? true
         self.dailyGoal = defaults.object(forKey: Key.dailyGoal) as? Int ?? Self.defaultDailyGoal
         self.eveningNudgeEnabled = defaults.object(forKey: Key.eveningNudge) as? Bool ?? true
@@ -159,6 +165,8 @@ final class AppState {
     }
 
     private enum Key {
+        static var all: [String] { [romanization, dailyGoal, eveningNudge] }
+
         static let romanization = "romanizationEnabled"
         static let dailyGoal = "dailyGoal"
         static let eveningNudge = "eveningNudgeEnabled"
