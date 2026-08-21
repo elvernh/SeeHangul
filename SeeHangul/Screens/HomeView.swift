@@ -11,7 +11,6 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(AppState.self) private var album
-    @Environment(AccountModel.self) private var account
 
     /// The three words the rail offers. Album order is newest first.
     private var dueWords: [Word] {
@@ -65,22 +64,23 @@ struct HomeView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            StripePattern(colors: [.neutral300, .neutral400], stripeWidth: 7)
-                .frame(width: 46, height: 46)
-                .clipShape(Circle())
-                .accessibilityHidden(true)
         }
     }
 
+    /// The streak card two rows down already carries the day count, so the
+    /// kicker only has to place today.
     private var kicker: String {
-        let weekday = Date.now.formatted(.dateTime.weekday(.wide)).uppercased()
-        return "\(weekday) · DAY \(album.streakDays)"
+        Date.now.formatted(.dateTime.weekday(.wide)).uppercased()
     }
 
-    /// Jua carries the Hangul inside the Caprasimo run — see `AppFont`.
+    /// Jua carries the Hangul inside the Caprasimo run — see `AppFont`. The
+    /// learner's name lives on Profile; Home greets the day, not the person.
     private var greeting: String {
-        account.displayName.isEmpty ? "안녕!" : "안녕, \(account.displayName)"
+        switch Calendar.current.component(.hour, from: .now) {
+        case 5..<12: "좋은 아침!"
+        case 12..<18: "안녕하세요!"
+        default: "좋은 저녁!"
+        }
     }
 
     // MARK: - Daily goal
