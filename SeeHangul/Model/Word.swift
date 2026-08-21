@@ -21,6 +21,9 @@ struct Word: Identifiable, Hashable, Codable {
     var photoRef: String?
     var scannedAt: Date?
 
+    /// The album row draws three dots, and the quiz cannot push past them.
+    static let maxMastery = 3
+
     var id: String { hangul }
 
     /// Derived, never authored — see `Hangul`.

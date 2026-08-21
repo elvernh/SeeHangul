@@ -13,14 +13,14 @@ struct MasteryDots: View {
 
     var body: some View {
         HStack(spacing: 3) {
-            ForEach(1...3, id: \.self) { step in
+            ForEach(1...Word.maxMastery, id: \.self) { step in
                 Capsule()
                     .fill(level >= step ? Color.sage : Color.ink.opacity(0.14))
                     .frame(width: 14, height: 5)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Mastery \(min(level, 3)) of 3")
+        .accessibilityLabel("Mastery \(min(level, Word.maxMastery)) of \(Word.maxMastery)")
     }
 }
 

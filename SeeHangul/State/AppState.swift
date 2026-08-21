@@ -121,9 +121,24 @@ final class AppState {
 
     /// End of a practice session: XP lands in one go, per the prototype's scoring.
     /// A session the learner got something right keeps the streak alive.
-    func finish(_ session: SessionResult) {
-        guard session.xpEarned > 0 else { return }
+    /// End of a practice session: XP lands in one go, per the prototype's
+    /// scoring, and every answer moves the word it was about. A session with
+    /// nothing right still counts its answers — accuracy is not optional.
+    func finish(_ session: SessionResult, answers: [QuizAnswer]) {
+        for answer in answers {
+            guard let index = savedWords.firstIndex(where: { $0.hangul == answer.word.hangul }) else { continue }
+            let moved = savedWords[index].masteryLevel + (answer.wasCorrect ? 1 : -1)
+            savedWords[index].masteryLevel = min(Word.maxMastery, max(0, moved))
+        }
+
+        answered += answers.count
+        correctAnswers += answers.filter(\.wasCorrect).count
         xp += session.xpEarned
+
+        if let sticker = session.sticker, !acknowledgedStickers.contains(sticker.room) {
+            acknowledgedStickers.append(sticker.room)
+        }
+
         persist()
     }
 

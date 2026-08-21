@@ -69,4 +69,76 @@ struct AppStateQuizTests {
         #expect(snapshot.correctAnswers == 0)
         #expect(snapshot.acknowledgedStickers.isEmpty)
     }
+
+    // MARK: - Finishing a session
+
+    @Test func aCorrectAnswerRaisesMasteryAndAWrongOneLowersIt() {
+        let state = makeState()
+        state.save(word("컵", room: .kitchen), photo: nil)
+        state.save(word("책", room: .desk), photo: nil)
+
+        let saved = state.savedWords
+        let cup = saved.first { $0.hangul == "컵" }!
+        let book = saved.first { $0.hangul == "책" }!
+
+        state.finish(SessionResult(correct: 1, total: 2, sticker: nil),
+                     answers: [QuizAnswer(word: cup, wasCorrect: true),
+                               QuizAnswer(word: book, wasCorrect: false)])
+
+        #expect(state.savedWords.first { $0.hangul == "컵" }?.masteryLevel == 1)
+        // Already at zero, so a miss cannot push it below.
+        #expect(state.savedWords.first { $0.hangul == "책" }?.masteryLevel == 0)
+    }
+
+    @Test func masteryStopsAtThree() {
+        let state = makeState()
+        state.save(word("컵", room: .kitchen), photo: nil)
+        let cup = state.savedWords[0]
+
+        for _ in 0..<5 {
+            state.finish(SessionResult(correct: 1, total: 1, sticker: nil),
+                         answers: [QuizAnswer(word: cup, wasCorrect: true)])
+        }
+        #expect(state.savedWords[0].masteryLevel == Word.maxMastery)
+    }
+
+    @Test func answeringMovesTheAccuracyCounters() {
+        let state = makeState()
+        state.save(word("컵", room: .kitchen), photo: nil)
+        let cup = state.savedWords[0]
+
+        state.finish(SessionResult(correct: 1, total: 2, sticker: nil),
+                     answers: [QuizAnswer(word: cup, wasCorrect: true),
+                               QuizAnswer(word: cup, wasCorrect: false)])
+
+        #expect(state.answered == 2)
+        #expect(state.correctAnswers == 1)
+        #expect(state.quizAccuracy == 0.5)
+    }
+
+    @Test func aSessionWithNothingRightStillCountsItsAnswers() {
+        let state = makeState()
+        state.save(word("컵", room: .kitchen), photo: nil)
+        let cup = state.savedWords[0]
+        let xpBefore = state.xp
+
+        state.finish(SessionResult(correct: 0, total: 1, sticker: nil),
+                     answers: [QuizAnswer(word: cup, wasCorrect: false)])
+
+        #expect(state.answered == 1)
+        #expect(state.xp == xpBefore)
+    }
+
+    @Test func aStickerIsSurfacedOnceAndNeverAgain() {
+        let state = makeState()
+        for index in 0..<5 {
+            state.save(word("컵\(index)", room: .kitchen), photo: nil)
+        }
+        let sticker = state.pendingSticker
+        #expect(sticker != nil)
+
+        state.finish(SessionResult(correct: 1, total: 1, sticker: sticker), answers: [])
+
+        #expect(state.pendingSticker == nil)
+    }
 }

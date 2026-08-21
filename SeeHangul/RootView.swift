@@ -44,7 +44,7 @@ struct RootView: View {
                            reward = nil
                            isScanning = true
                        })
-            .onAppear { album.finish(result) }
+            .onAppear { album.finish(result, answers: []) }
         }
     }
 
