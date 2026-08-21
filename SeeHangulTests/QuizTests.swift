@@ -41,6 +41,19 @@ struct QuizTests {
         return Quiz.session(from: album, using: &generator)
     }
 
+    /// Everything a seeded run should reproduce: the questions in order, and
+    /// inside each one the prompt, the answer, and the options, tokens and bank
+    /// in the order the learner would see them.
+    private func signature(of questions: [QuizQuestion]) -> String {
+        questions.map { question in
+            [question.answer.hangul,
+             question.prompt,
+             question.options.map(\.hangul).joined(separator: ","),
+             question.tokens.joined(separator: ","),
+             question.bank.joined(separator: ",")].joined(separator: "|")
+        }.joined(separator: "\n")
+    }
+
     // MARK: - Session shape
 
     @Test func anEmptyAlbumHasNoSession() {
@@ -86,7 +99,12 @@ struct QuizTests {
 
     @Test func aFixedSeedReproducesTheSameSession() {
         let album = [word("컵"), word("책"), word("문"), word("창문")]
-        #expect(session(album, seed: 7).map(\.id) == session(album, seed: 7).map(\.id))
+        #expect(signature(of: session(album, seed: 7)) == signature(of: session(album, seed: 7)))
+    }
+
+    @Test func aDifferentSeedShapesADifferentSession() {
+        let album = [word("컵"), word("책"), word("문"), word("창문")]
+        #expect(signature(of: session(album, seed: 7)) != signature(of: session(album, seed: 8)))
     }
 
     // MARK: - Choice questions
@@ -107,6 +125,22 @@ struct QuizTests {
         let questions = session([word("컵")])
         // Only one saved word, so three of the four came from the catalog.
         #expect(questions[0].options.count == 4)
+    }
+
+    @Test func anAlbumOfOneRoomNamesThatRoomInThePrompt() {
+        let album = [word("컵", room: .cafe), word("책", room: .cafe),
+                     word("문", room: .cafe), word("창문", room: .cafe)]
+        let questions = session(album)
+        #expect(questions[0].options.allSatisfy { $0.room == .cafe })
+        #expect(questions[0].prompt == "From your Café set.")
+    }
+
+    @Test func aMixedRoomChoiceFallsBackToNameThisOne() {
+        let album = [word("컵", room: .cafe), word("책", room: .desk),
+                     word("문", room: .street), word("창문", room: .bathroom)]
+        let questions = session(album)
+        #expect(questions[0].options.contains { $0.room != questions[0].answer.room })
+        #expect(questions[0].prompt == "Name this one.")
     }
 
     @Test func aScannedPhotoAsksWhichOneYouScanned() {
