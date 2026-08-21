@@ -20,6 +20,27 @@ enum Hangul {
     private static let syllableBase: UInt32 = 0xAC00
     private static let syllableCount = 19 * 21 * 28
 
+    /// True when `text` is written in Hangul — syllables plus the spacing and
+    /// punctuation a sentence needs, and nothing in another script. Guards the
+    /// generated words in `LabelDraft` against answers that came back in
+    /// English.
+    static func isHangul(_ text: String) -> Bool {
+        var sawSyllable = false
+        for scalar in text.unicodeScalars {
+            switch scalar.value {
+            case syllableBase ..< (syllableBase + UInt32(syllableCount)):
+                sawSyllable = true
+            case 0x3131 ... 0x318E: // Standalone compatibility jamo.
+                sawSyllable = true
+            default:
+                guard CharacterSet.whitespaces.contains(scalar)
+                        || CharacterSet.punctuationCharacters.contains(scalar)
+                else { return false }
+            }
+        }
+        return sawSyllable
+    }
+
     /// Initial consonants, in composition order.
     private static let initials: [(String, String)] = [
         ("ㄱ", "g"), ("ㄲ", "kk"), ("ㄴ", "n"), ("ㄷ", "d"), ("ㄸ", "tt"),

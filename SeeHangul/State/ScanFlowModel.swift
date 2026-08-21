@@ -18,6 +18,9 @@ final class ScanFlowModel {
         case holding
         /// The hold completed and Vision is reading the frame.
         case reading
+        /// Vision drew a blank and a language model is being asked instead.
+        /// The only phase that touches the network.
+        case consulting
         case captured
         /// Nothing recognised — Ssiat shrugs.
         case missed
@@ -37,20 +40,28 @@ final class ScanFlowModel {
     private(set) var capture: UIImage?
     var isShowingSheet = false
 
-    var isHolding: Bool { phase == .holding || phase == .reading }
+    var isHolding: Bool { phase == .holding || phase == .reading || phase == .consulting }
     var hasCaptured: Bool { phase == .captured }
 
     var holdHint: String {
         switch phase {
         case .reading: "READING…"
+        case .consulting: "LOOKING IT UP…"
         case .missed: "NOTHING I KNOW YET — TRY GETTING CLOSER"
         default: "HOLD THE SHUTTER ON ANY OBJECT"
         }
     }
 
     private let recognizer = ObjectRecognizer()
+    /// Nil when no `GeminiAPIKey` is configured — then a catalog miss is simply
+    /// a miss, as it was before the fallback existed.
+    private let labeler: ObjectLabeling?
     private var holdTask: Task<Void, Never>?
     private var sheetTask: Task<Void, Never>?
+
+    init(labeler: ObjectLabeling? = GeminiLabeler()) {
+        self.labeler = labeler
+    }
 
     // MARK: - The hold gesture
 
@@ -91,21 +102,45 @@ final class ScanFlowModel {
 
         switch outcome {
         case .recognised(let word):
-            self.word = word
-            self.capture = photo
-            phase = .captured
-            sheetTask = Task { [weak self] in
-                try? await Task.sleep(for: Self.sheetDelay)
+            succeed(with: word, photo: photo)
+
+        case .unrecognised(let hints):
+            if let photo, let word = await consult(photo: photo, hints: hints) {
                 guard !Task.isCancelled else { return }
-                self?.isShowingSheet = true
-            }
-        case .unrecognised:
-            phase = .missed
-            sheetTask = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(2.2))
+                succeed(with: word, photo: photo)
+            } else {
                 guard !Task.isCancelled else { return }
-                self?.reset()
+                miss()
             }
+        }
+    }
+
+    /// The catalog had nothing. Ask a language model before giving up — this is
+    /// the one moment a capture leaves the device, and only when a key is set.
+    private func consult(photo: UIImage, hints: [String]) async -> Word? {
+        guard let labeler, let payload = photo.scanPayload() else { return nil }
+
+        phase = .consulting
+        return await labeler.label(imageData: payload, hints: hints)
+    }
+
+    private func succeed(with word: Word, photo: UIImage?) {
+        self.word = word
+        capture = photo
+        phase = .captured
+        sheetTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.sheetDelay)
+            guard !Task.isCancelled else { return }
+            self?.isShowingSheet = true
+        }
+    }
+
+    private func miss() {
+        phase = .missed
+        sheetTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2.2))
+            guard !Task.isCancelled else { return }
+            self?.reset()
         }
     }
 
@@ -129,7 +164,7 @@ final class ScanFlowModel {
     private func demoOutcome(album: AppState) -> ObjectRecognizer.Outcome {
         let pool = WordCatalog.demoWords
         let unseen = pool.first { !album.isSaved($0) }
-        guard let word = unseen ?? pool.first else { return .unrecognised }
+        guard let word = unseen ?? pool.first else { return .unrecognised(hints: []) }
         return .recognised(word)
     }
 }

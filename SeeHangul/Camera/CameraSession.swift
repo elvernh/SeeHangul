@@ -2,8 +2,9 @@
 //  CameraSession.swift
 //  SeeHangul
 //
-//  AVCaptureSession wrapper. Everything here runs on device; nothing about a
-//  scan leaves the phone, which is what the "Works offline" copy promises.
+//  AVCaptureSession wrapper. Everything here runs on device — capture and the
+//  Vision pass never touch the network. A capture only leaves the phone when
+//  Vision draws a blank and `GeminiLabeler` is configured; see `ScanFlowModel`.
 //
 
 import AVFoundation

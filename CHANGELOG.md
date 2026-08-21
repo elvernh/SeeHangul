@@ -2,6 +2,20 @@
 
 Notable changes to SeeHangul. Newest first.
 
+## 2026-08-21 — Gemini names what Vision cannot
+
+Point the camera at something outside `WordCatalog` and the answer used to be "nothing I know yet". Now Vision runs first as it always did, and only a miss goes to Gemini, which comes back with a Korean word, its romanization, gloss, room and an example sentence. Common objects still resolve on device, instantly and free.
+
+- `Services/GeminiLabeler.swift` — one `generateContent` call with the downscaled capture, Vision's own top guesses as context, and a `responseSchema` pinning the answer's shape. Its `init?` returns nil without a key, which is how the feature switches off; every failure returns nil rather than throwing, so a dead network and an unnameable object look the same to the flow.
+- `Model/LabelDraft.swift` is the gate. It rejects an answer that is not in Hangul, has no romanization, gloss or example sentence, or rambles past twelve syllables; clamps `topikLevel` into 1–6; falls back to `Home` for an unknown room; and returns the curated `WordCatalog` entry when the model names a word we already teach. Pure, so it is tested without a network.
+- `Services/ObjectLabeling.swift` — the protocol `ScanFlowModel` depends on, plus the JPEG downscale. Swapping the bundled key for a server later is one new conformance.
+- `ObjectRecognizer.Outcome.unrecognised` now carries `hints` — Vision's top labels, passed to the model as context it may ignore.
+- `ScanFlowModel` gained a `consulting` phase between `reading` and `captured`, hinting "LOOKING IT UP…". The ring stays filled; the mascot does not appear until there is an answer.
+- `Services/Secrets.swift` — one reader for `AuthSecrets.plist`, now shared by `AuthConfig` and the new `LabelingConfig`.
+- Setup is one key in a gitignored plist, written up in [docs/OBJECT_LABELING.md](docs/OBJECT_LABELING.md) along with why a bundled key does not ship.
+
+21 new tests in `LabelDraftTests`, `GeminiLabelerTests` and `HangulTests`. Whole suite: 98 tests, all passing.
+
 ## 2026-08-20 — Home and the tab bar
 
 `Screens/HomeView.swift` replaces the placeholder: the day kicker and greeting, the daily goal card with the 96pt progress ring, the streak and XP cards, the due-for-review rail and the Ssiat nap card. Built to the `2a` Home frame with turn 4's redundancy pass applied — no scan card, and the practice link is a plain count.

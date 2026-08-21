@@ -57,7 +57,9 @@ Info.plist either.
    ```
 
 3. The file is gitignored. Xcode picks it up through the synchronized group — no
-   project edit needed.
+   project edit needed. Other features read the same plist for their own keys —
+   see [OBJECT_LABELING.md](OBJECT_LABELING.md) — so add to it rather than
+   replacing it.
 
 Until it exists, `AuthConfig.isGoogleConfigured` is false and the button reports
 "Google sign-in is not configured in this build yet."

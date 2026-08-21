@@ -34,4 +34,19 @@ struct HangulTests {
         #expect(letters.count == 3)
         #expect(letters.map(\.glyph) == ["ㅅ", "ㅏ", "ㄱ"])
     }
+
+    @Test func acceptsHangulWordsAndSentences() {
+        #expect(Hangul.isHangul("컵"))
+        #expect(Hangul.isHangul("사다리가 높아요."))
+        #expect(Hangul.isHangul("ㄱ"))
+    }
+
+    @Test func rejectsAnythingWrittenInAnotherScript() {
+        #expect(!Hangul.isHangul("cup"))
+        #expect(!Hangul.isHangul("컵 cup"))
+        #expect(!Hangul.isHangul("컵1"))
+        #expect(!Hangul.isHangul(""))
+        #expect(!Hangul.isHangul("   "))
+        #expect(!Hangul.isHangul("."))
+    }
 }
