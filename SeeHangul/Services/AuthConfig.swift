@@ -14,19 +14,7 @@ import Foundation
 
 enum AuthConfig {
     /// `nil` until an `AuthSecrets.plist` with a client id is in the bundle.
-    static var googleClientID: String? {
-        guard let value = secrets["GoogleClientID"] as? String else { return nil }
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
-    }
+    static var googleClientID: String? { Secrets.string("GoogleClientID") }
 
     static var isGoogleConfigured: Bool { googleClientID != nil }
-
-    private static let secrets: [String: Any] = {
-        guard let url = Bundle.main.url(forResource: "AuthSecrets", withExtension: "plist"),
-              let data = try? Data(contentsOf: url),
-              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil)
-        else { return [:] }
-        return plist as? [String: Any] ?? [:]
-    }()
 }
