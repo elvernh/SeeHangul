@@ -113,4 +113,23 @@ struct AccountModelTests {
         account.signOut()
         #expect(!account.isSignedIn)
     }
+
+    @Test func registeringStampsTheJoinDate() {
+        let defaults = UserDefaults(suiteName: "AccountModelTests-\(UUID().uuidString)")!
+        let account = AccountModel(defaults: defaults)
+
+        account.register(name: "Mira", email: "mira@example.com")
+
+        #expect(Calendar.current.isDateInToday(account.joinedAt))
+    }
+
+    @Test func anAccountThatPredatesTheJoinDateGetsOneAnyway() {
+        let defaults = UserDefaults(suiteName: "AccountModelTests-\(UUID().uuidString)")!
+        // An install from before joinedAt existed: signed in, nothing stamped.
+        defaults.set(true, forKey: "account.isSignedIn")
+
+        let account = AccountModel(defaults: defaults)
+
+        #expect(account.joinedAt <= Date.now)
+    }
 }

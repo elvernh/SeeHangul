@@ -22,6 +22,10 @@ final class AccountModel {
     /// the same provider account is recognised as a returning learner.
     private(set) var providerUserID: String = ""
 
+    /// When this device first met the learner. Profile reads it as "learning
+    /// since June"; an install that predates it is stamped on first launch.
+    private(set) var joinedAt: Date = .now
+
     private let defaults: UserDefaults
 
     /// Where a UI test wants the run to start. Nothing is written back, so a
@@ -60,6 +64,13 @@ final class AccountModel {
         hasCompletedOnboarding = defaults.bool(forKey: Key.onboarded)
         provider = defaults.string(forKey: Key.provider).flatMap(AuthProvider.init(rawValue:))
         providerUserID = defaults.string(forKey: Key.providerUserID) ?? ""
+
+        if let stored = defaults.object(forKey: Key.joinedAt) as? Date {
+            joinedAt = stored
+        } else {
+            joinedAt = .now
+            defaults.set(joinedAt, forKey: Key.joinedAt)
+        }
     }
 
     /// There is no backend yet: signing in only records who is using the device.
@@ -131,7 +142,7 @@ final class AccountModel {
     }
 
     private enum Key {
-        static var all: [String] { [name, email, signedIn, onboarded, provider, providerUserID] }
+        static var all: [String] { [name, email, signedIn, onboarded, provider, providerUserID, joinedAt] }
 
         static let name = "account.displayName"
         static let email = "account.email"
@@ -139,5 +150,6 @@ final class AccountModel {
         static let onboarded = "account.hasCompletedOnboarding"
         static let provider = "account.provider"
         static let providerUserID = "account.providerUserID"
+        static let joinedAt = "account.joinedAt"
     }
 }

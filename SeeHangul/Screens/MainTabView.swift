@@ -34,8 +34,7 @@ struct MainTabView: View {
                                actionTitle: "Finish a practice session",
                                action: onFinishSession)
             case .me:
-                ComingSoonView(title: "Me",
-                               message: "Your stats, your streak, and the settings that follow you around the app.")
+                ProfileView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
