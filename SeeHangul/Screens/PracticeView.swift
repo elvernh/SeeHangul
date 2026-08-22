@@ -12,68 +12,34 @@ import SwiftUI
 struct PracticeView: View {
     @Environment(AppState.self) private var album
 
+    var level: PracticeLevel = .easy
     var onClose: () -> Void = {}
     var onFinish: (SessionResult, [QuizAnswer]) -> Void = { _, _ in }
-    var onScan: () -> Void = {}
 
     @State private var model: PracticeModel?
 
     var body: some View {
-        Group {
+        // `Color.clear` rather than an empty branch: modifiers on an empty
+        // view are dropped, `onAppear` with them, and the screen would never
+        // build its session. The ground stays a background modifier — a
+        // safe-area-ignoring view inside the stack moves the layout out from
+        // under the header, and the close button's taps land above it.
+        ZStack {
             if let model, !model.isEmpty {
                 session(model)
             } else {
-                emptyState
+                Color.clear
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.bg.ignoresSafeArea())
+        // A session is only ever raised from the level picker, which knows the
+        // album is big enough. If one somehow comes back empty, hand the
+        // learner straight back rather than showing a blank screen.
         .onAppear {
-            if model == nil { model = PracticeModel(album: album.savedWords) }
-        }
-    }
-
-    // MARK: - Empty state
-
-    private var emptyState: some View {
-        VStack(spacing: 0) {
-            HStack {
-                closeButton
-                Spacer()
-            }
-            .padding(.horizontal, 22)
-            .safeAreaPadding(.top, 20)
-
-            Spacer()
-
-            Mascot(expression: .curious, loop: .breathe, size: 140)
-
-            Text("Nothing to practise yet")
-                .font(AppFont.display(26))
-                .foregroundStyle(Color.ink)
-                .padding(.top, 22)
-
-            Text("Scan something first — the quiz only asks about words you found yourself.")
-                .font(AppFont.ui(14))
-                .lineSpacing(5)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Color.ink.opacity(0.55))
-                .frame(maxWidth: 280)
-                .padding(.top, 10)
-
-            Button(action: onScan) {
-                Text("Scan an object")
-                    .font(AppFont.ui(15, .bold))
-                    .foregroundStyle(Color.neutral100)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 18)
-            }
-            .buttonStyle(PrimaryCapsuleButtonStyle())
-            .padding(.horizontal, 24)
-            .padding(.top, 26)
-
-            Spacer()
-            Spacer()
+            let started = model ?? PracticeModel(album: album.savedWords, level: level)
+            model = started
+            if started.isEmpty { onClose() }
         }
     }
 
@@ -128,7 +94,11 @@ struct PracticeView: View {
                 .foregroundStyle(Color.sage)
         }
         .padding(.horizontal, 22)
-        .safeAreaPadding(.top, 20)
+        // Plain padding, not `safeAreaPadding`: on a row nested this deep the
+        // safe-area variant drew the row lower than its layout frame, and the
+        // close button's taps landed above the pixels. The screens that do use
+        // it apply it to their root.
+        .padding(.top, 20)
     }
 
     private var closeButton: some View {
@@ -138,6 +108,7 @@ struct PracticeView: View {
                 .foregroundStyle(Color.ink)
                 .frame(width: 34, height: 34)
                 .background(Color.ink.opacity(0.07), in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Leave the quiz")
@@ -147,14 +118,20 @@ struct PracticeView: View {
 
     private func choiceBody(_ model: PracticeModel, question: QuizQuestion) -> some View {
         VStack(spacing: 0) {
-            photo(for: question.answer)
-                .frame(height: 184)
-                .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .padding(.horizontal, 24)
-                .padding(.top, 18)
+            if model.showsPhoto {
+                photo(for: question.answer)
+                    .frame(height: 184)
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    // `scaledToFill` overflows the frame and a clip shape does
+                    // not clip touches: the capture used to swallow every tap
+                    // across the top of the screen, close button included.
+                    .allowsHitTesting(false)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 18)
 
-            Spacer(minLength: 12)
+                Spacer(minLength: 12)
+            }
 
             VStack(spacing: 10) {
                 ForEach(question.options) { option in
@@ -215,6 +192,7 @@ struct PracticeView: View {
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(background, in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .disabled(answered)
@@ -245,9 +223,10 @@ struct PracticeView: View {
                     .foregroundStyle(Color.bg)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
+                    .background(Color.ink, in: Capsule())
+                    .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .background(Color.ink, in: Capsule())
             .padding(.top, 14)
         }
         .padding(24)

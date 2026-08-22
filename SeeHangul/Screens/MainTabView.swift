@@ -18,9 +18,10 @@ struct MainTabView: View {
     /// word-detail screen, which the handoff lists as a bar-free flow.
     @State private var albumPath: [Word] = []
     @State private var reward: RewardSession?
+    @State private var session: PracticeLevel?
 
     /// Practice and Word detail are focused flows: they carry their own exit.
-    private var showsTabBar: Bool { albumPath.isEmpty && selection != .practice }
+    private var showsTabBar: Bool { albumPath.isEmpty && (selection != .practice || session == nil) }
 
     var body: some View {
         Group {
@@ -30,10 +31,15 @@ struct MainTabView: View {
             case .album:
                 AlbumView(path: $albumPath, onPractice: openPractice)
             case .practice:
-                PracticeView(onClose: { selection = .home },
-                             onFinish: finish,
-                             onScan: onOpenCamera)
-                .id(reward == nil)
+                Group {
+                    if let level = session {
+                        PracticeView(level: level, onClose: { session = nil }, onFinish: finish)
+                            .transition(.opacity)
+                    } else {
+                        PracticeLevelView(onPick: { session = $0 }, onScan: onOpenCamera)
+                            .transition(.opacity)
+                    }
+                }
             case .me:
                 ProfileView()
             }
@@ -47,18 +53,21 @@ struct MainTabView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: showsTabBar)
-        .fullScreenCover(item: $reward) { session in
-            RewardView(result: session.result,
+        .animation(.easeInOut(duration: 0.2), value: session)
+        .fullScreenCover(item: $reward) { rew in
+            RewardView(result: rew.result,
                        onSeeAlbum: {
                            reward = nil
+                           session = nil
                            selection = .album
                        },
                        onScanAgain: {
                            reward = nil
+                           session = nil
                            selection = .home
                            onOpenCamera()
                        })
-            .onAppear { album.finish(session.result, answers: session.answers) }
+            .onAppear { album.finish(rew.result, answers: rew.answers) }
         }
     }
 
@@ -67,6 +76,7 @@ struct MainTabView: View {
     private func openPractice() {
         albumPath.removeAll()
         selection = .practice
+        session = nil
     }
 
     /// The session is over: attach whatever sticker the learner has earned but

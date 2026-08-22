@@ -69,8 +69,14 @@ final class AlbumFlowUITests: XCTestCase {
         XCTAssertTrue(practice.waitForExistence(timeout: 5))
         practice.tap()
 
+        // The button lands on the Practice tab, which opens on its level picker.
+        let easy = app.buttons["Easy"]
+        XCTAssertTrue(easy.waitForExistence(timeout: 8),
+                      "The button should land on the Practice tab, on the level picker")
+        easy.tap()
+
         XCTAssertTrue(app.buttons.matching(identifier: "quiz.choice").firstMatch.waitForExistence(timeout: 8),
-                      "The button should land on the Practice tab, with a question ready")
+                      "Picking a level should start a session with a question ready")
     }
 
     // MARK: - Helpers

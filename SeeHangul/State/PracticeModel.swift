@@ -23,20 +23,25 @@ final class PracticeModel {
     private(set) var isChecked = false
     private(set) var answers: [QuizAnswer] = []
     private(set) var isFinished = false
+    let level: PracticeLevel
 
-    init(album: [Word]) {
+    init(album: [Word], level: PracticeLevel = .easy) {
+        self.level = level
         var generator = SystemRandomNumberGenerator()
-        questions = Quiz.session(from: album, using: &generator)
+        questions = Quiz.session(from: album, level: level, using: &generator)
         bank = questions.first?.bank ?? []
     }
 
     /// Previews and tests hand the questions in directly.
-    init(questions: [QuizQuestion]) {
+    init(questions: [QuizQuestion], level: PracticeLevel = .easy) {
+        self.level = level
         self.questions = questions
         bank = questions.first?.bank ?? []
     }
 
     // MARK: - Reading the session
+
+    var showsPhoto: Bool { level.showsPhoto }
 
     var isEmpty: Bool { questions.isEmpty }
 

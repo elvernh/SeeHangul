@@ -36,9 +36,9 @@ struct QuizTests {
              photoRef: photoRef)
     }
 
-    private func session(_ album: [Word], seed: UInt64 = 42) -> [QuizQuestion] {
+    private func session(_ album: [Word], level: PracticeLevel = .easy, seed: UInt64 = 42) -> [QuizQuestion] {
         var generator = SeededGenerator(seed: seed)
-        return Quiz.session(from: album, using: &generator)
+        return Quiz.session(from: album, level: level, using: &generator)
     }
 
     /// Everything a seeded run should reproduce: the questions in order, and
@@ -56,8 +56,10 @@ struct QuizTests {
 
     // MARK: - Session shape
 
-    @Test func anEmptyAlbumHasNoSession() {
-        #expect(session([]).isEmpty)
+    @Test func anEmptyAlbumHasNoSessionAtAnyLevel() {
+        for level in PracticeLevel.allCases {
+            #expect(session([], level: level).isEmpty)
+        }
     }
 
     @Test func aSingleWordMakesASingleChoiceQuestion() {
@@ -66,17 +68,30 @@ struct QuizTests {
         #expect(questions[0].isBuild == false)
     }
 
-    @Test func aTwoWordAlbumEndsOnTheBuildQuestion() {
+    @Test func aTwoWordAlbumYieldsOnlyChoiceQuestionsOnEasy() {
         let questions = session([word("컵"), word("책")])
         #expect(questions.count == 2)
-        #expect(questions[0].isBuild == false)
-        #expect(questions[1].isBuild == true)
+        #expect(questions.allSatisfy { $0.isBuild == false })
     }
 
-    @Test func aFullSessionIsChoiceChoiceBuild() {
+    @Test func aFullSessionOnEasyYieldsThreeChoiceQuestions() {
         let questions = session([word("컵"), word("책"), word("문"), word("창문")])
         #expect(questions.count == 3)
-        #expect(questions.map(\.isBuild) == [false, false, true])
+        #expect(questions.allSatisfy { $0.isBuild == false })
+    }
+
+    @Test func hardYieldsBuildQuestionsForMultiTokenSentences() {
+        let questions = session([word("컵"), word("책")], level: .hard)
+        // Hard asks up to 5 questions, our album is 2 words, so min(5, 2) = 2.
+        #expect(questions.count == 2)
+        #expect(questions.allSatisfy { $0.isBuild == true })
+    }
+
+    @Test func questionCountFollowsTheLevelAndClampsToSmallAlbum() {
+        let album = [word("컵"), word("책"), word("문"), word("창문"), word("가방"), word("의자")]
+        #expect(session(album, level: .easy).count == 3)
+        #expect(session(album, level: .medium).count == 5)
+        #expect(session([word("컵"), word("책")], level: .medium).count == 2)
     }
 
     @Test func everyAnswerIsAWordTheLearnerSaved() {
@@ -155,12 +170,12 @@ struct QuizTests {
     }
 
     @Test func theBuildQuestionAsksForTheSentence() {
-        let questions = session([word("컵"), word("책")])
+        let questions = session([word("컵"), word("책")], level: .hard)
         #expect(questions[1].prompt == "Put the sentence together.")
     }
 
     @Test func theBankHoldsEveryCorrectTokenPlusTwoExtras() {
-        let questions = session([word("컵"), word("책")])
+        let questions = session([word("컵"), word("책")], level: .hard)
         let build = questions[1]
         for token in build.tokens {
             #expect(build.bank.contains(token))
@@ -169,19 +184,19 @@ struct QuizTests {
     }
 
     @Test func theRightTokensInTheRightOrderAreCorrect() {
-        let questions = session([word("컵"), word("책")])
+        let questions = session([word("컵"), word("책")], level: .hard)
         let build = questions[1]
         #expect(Quiz.isCorrect(build.tokens, for: build))
     }
 
     @Test func theRightTokensInTheWrongOrderAreWrong() {
-        let questions = session([word("컵"), word("책")])
+        let questions = session([word("컵"), word("책")], level: .hard)
         let build = questions[1]
         #expect(Quiz.isCorrect(build.tokens.reversed(), for: build) == false)
     }
 
     @Test func aWordWithAOneTokenSentenceFallsBackToAChoice() {
         let album = [word("컵", sentence: "컵."), word("책", sentence: "책.")]
-        #expect(session(album).allSatisfy { $0.isBuild == false })
+        #expect(session(album, level: .hard).allSatisfy { $0.isBuild == false })
     }
 }
