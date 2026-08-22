@@ -14,6 +14,7 @@ struct SecondaryCapsuleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(fill, in: Capsule())
+            .contentShape(Capsule())
             .opacity(configuration.isPressed ? pressedOpacity : 1)
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }

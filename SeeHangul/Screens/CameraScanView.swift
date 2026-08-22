@@ -240,6 +240,7 @@ struct CameraScanView: View {
                     .frame(width: 38, height: 38)
                     .background(.ultraThinMaterial.opacity(0.6), in: Circle())
                     .background(Color.bg.opacity(0.16), in: Circle())
+                    .contentShape(Circle())
             }
             .accessibilityLabel("Back")
 
@@ -269,6 +270,7 @@ struct CameraScanView: View {
                         Capsule().fill(Color.bg.opacity(0.16)).background(.ultraThinMaterial, in: Capsule())
                     }
                 }
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }

@@ -79,6 +79,7 @@ struct WordDetailView: View {
                 .foregroundStyle(Color.ink)
                 .frame(width: 38, height: 38)
                 .background(Color.bg.opacity(0.85), in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Back to your album")
@@ -132,6 +133,7 @@ struct WordDetailView: View {
                 .offset(x: 2)
                 .frame(width: 52, height: 52)
                 .background(Color.sage, in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Hear \(word.gloss) in Korean")

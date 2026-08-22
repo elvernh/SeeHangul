@@ -46,6 +46,7 @@ struct ObjectLabelPin: View {
                     .fill(Color.neutral100)
                     .shadow(color: Color.ink.opacity(0.28), radius: 10, x: 0, y: 5)
             }
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         // Spelled out rather than left to compose itself: romanization is a

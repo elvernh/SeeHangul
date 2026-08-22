@@ -203,6 +203,10 @@ struct HomeView: View {
                 .frame(height: 74)
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                // `scaledToFill` overflows the frame, and a clip shape does not
+                // clip touches: without this the capture swallows taps meant for
+                // whatever it overlaps.
+                .allowsHitTesting(false)
 
             Spacer().frame(height: 8)
 

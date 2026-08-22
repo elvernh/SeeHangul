@@ -119,6 +119,9 @@ struct ScanResultSheet: View {
         }
         .frame(width: 80, height: 80)
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        // The fill-scaled capture spills past the frame, and a clip shape does
+        // not clip touches — decorative, so it takes none.
+        .allowsHitTesting(false)
     }
 
     private var audioButton: some View {
@@ -131,6 +134,7 @@ struct ScanResultSheet: View {
                 .offset(x: 2)
                 .frame(width: 50, height: 50)
                 .background(Color.sage, in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Hear \(word.gloss) in Korean")
@@ -173,6 +177,7 @@ struct ScanResultSheet: View {
                     .padding(.horizontal, 22)
                     .padding(.vertical, 18)
                     .background(Color.ink.opacity(0.07), in: Capsule())
+                    .contentShape(Capsule())
             }
             .buttonStyle(.plain)
         }
