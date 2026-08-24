@@ -26,7 +26,6 @@ struct CameraScanView: View {
     var body: some View {
         ZStack {
             feed
-            vignette
 
             livePins
 
@@ -108,22 +107,6 @@ struct CameraScanView: View {
         }
     }
 
-    /// A radial darkening that leaves a bright circle over the centre of frame.
-    private var vignette: some View {
-        GeometryReader { proxy in
-            RadialGradient(stops: [.init(color: .clear, location: 0),
-                                   .init(color: .clear, location: 0.58),
-                                   .init(color: Color(red: 24 / 255, green: 22 / 255, blue: 20 / 255).opacity(0.82),
-                                         location: 1)],
-                           center: UnitPoint(x: 0.5, y: 0.4),
-                           startRadius: 0,
-                           endRadius: 205)
-                .frame(width: proxy.size.width, height: proxy.size.height)
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-    }
-
     private var deniedNotice: some View {
         VStack(spacing: 10) {
             Text("Camera access is off")
@@ -159,7 +142,6 @@ struct CameraScanView: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.86)))
                     }
                 }
-                .animation(.spring(response: 0.3, dampingFraction: 0.82), value: live.tracks)
             }
         }
         .ignoresSafeArea()
@@ -173,11 +155,14 @@ struct CameraScanView: View {
     private var reticle: some View {
         GeometryReader { proxy in
             ZStack {
-                Circle()
-                    .strokeBorder(Color.bg.opacity(0.2), lineWidth: 3)
+                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                    .strokeBorder(Color.bg.opacity(0.35),
+                                  style: StrokeStyle(lineWidth: 2.5,
+                                                     lineCap: .round,
+                                                     dash: [7, 7]))
 
                 // Fills over the hold, then stays for the captured word.
-                Circle()
+                RoundedRectangle(cornerRadius: 34, style: .continuous)
                     .strokeBorder(Color.brand, lineWidth: 3)
                     .padding(-3)
                     .scaleEffect(scan.isHolding || scan.hasCaptured ? 1 : 0.55)
@@ -186,9 +171,10 @@ struct CameraScanView: View {
                     .animation(.easeOut(duration: 0.3), value: scan.hasCaptured)
 
                 centerLabel
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, 18)
+                    .shadow(color: Color.ink.opacity(0.35), radius: 6, y: 1)
             }
-            .frame(width: 250, height: 250)
+            .frame(width: 186, height: 186)
             .position(x: proxy.size.width / 2, y: proxy.size.height * 0.4)
         }
     }
@@ -197,8 +183,12 @@ struct CameraScanView: View {
     private var centerLabel: some View {
         if scan.hasCaptured, let word = scan.word {
             VStack(spacing: 0) {
+                // The square leaves 150pt of width, and a four-syllable word
+                // at 54pt does not fit it. Shrink rather than wrap or clip.
                 Text(word.hangul)
                     .font(AppFont.hangul(54))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
                     .foregroundStyle(Color.bg)
 
                 Spacer().frame(height: 8)
