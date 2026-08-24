@@ -12,7 +12,7 @@ import Vision
 
 struct ObjectRecognizer {
     enum Outcome: Equatable {
-        case recognised(Word)
+        case recognised(Word, features: [Float]?)
         /// Nothing in the catalog, or nothing confident enough. `hints` carries
         /// the labels Vision did see, which is what a language model gets to
         /// work with before the flow gives up and shows the `oops` state.
@@ -62,14 +62,15 @@ struct ObjectRecognizer {
     func recognise(_ image: UIImage) async -> Outcome {
         guard let cgImage = image.cgImage else { return .unrecognised(hints: []) }
 
-        if let word = recogniseWithCLIP(image, cgImage: cgImage) {
-            return .recognised(word)
+        if let result = recogniseWithCLIP(image, cgImage: cgImage) {
+            return .recognised(result.word, features: result.features)
         }
 
         return recogniseWithVision(cgImage: cgImage, orientation: image.cgOrientation)
     }
 
-    private func recogniseWithCLIP(_ image: UIImage, cgImage: CGImage) -> Word? {
+    private func recogniseWithCLIP(_ image: UIImage,
+                                   cgImage: CGImage) -> (word: Word, features: [Float])? {
         guard let imageEncoder = Self.imageEncoder,
               let vocabulary = Self.vocabulary else {
             return nil
@@ -92,7 +93,7 @@ struct ObjectRecognizer {
             return nil
         }
 
-        return match.word
+        return (word: match.word, features: features)
     }
 
     private func recogniseWithVision(cgImage: CGImage,
@@ -117,7 +118,7 @@ struct ObjectRecognizer {
 
         for observation in candidates where observation.confidence >= confidenceThreshold {
             if let word = WordCatalog.word(forLabel: observation.identifier) {
-                return .recognised(word)
+                return .recognised(word, features: nil)
             }
         }
 

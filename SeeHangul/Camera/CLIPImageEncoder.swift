@@ -27,7 +27,7 @@ final class CLIPImageEncoder: @unchecked Sendable {
 
     /// Fails without loading the model when the compiled resource is absent.
     init?(bundle: Bundle = .main) {
-        guard let url = bundle.url(forResource: "mobileclip_s0_image",
+        guard let url = bundle.url(forResource: "mobileclip_s2_image",
                                    withExtension: "mlmodelc") else {
             return nil
         }

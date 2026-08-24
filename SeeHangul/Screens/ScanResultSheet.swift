@@ -17,12 +17,25 @@ struct ScanResultSheet: View {
     var onDismiss: () -> Void
 
     @State private var dragOffset: CGFloat = 0
+    @State private var displayedWord: Word
+    @State private var isShowingWordPicker = false
 
-    private var isAlreadySaved: Bool { album.isSaved(word) }
+    init(word: Word,
+         capture: UIImage?,
+         onSave: @escaping () -> Void,
+         onDismiss: @escaping () -> Void) {
+        self.word = word
+        self.capture = capture
+        self.onSave = onSave
+        self.onDismiss = onDismiss
+        _displayedWord = State(initialValue: word)
+    }
+
+    private var isAlreadySaved: Bool { album.isSaved(displayedWord) }
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            Color(red: 24 / 255, green: 22 / 255, blue: 20 / 255)
+            Color.ink
                 .opacity(0.5)
                 .background(.ultraThinMaterial.opacity(0.4))
                 .ignoresSafeArea()
@@ -32,6 +45,14 @@ struct ScanResultSheet: View {
                 .offset(y: dragOffset)
                 .gesture(dragToDismiss)
                 .transition(.move(edge: .bottom))
+        }
+        .sheet(isPresented: $isShowingWordPicker) {
+            WordPickerView(current: displayedWord,
+                           onPick: pick,
+                           onCancel: { isShowingWordPicker = false })
+        }
+        .onChange(of: word) { _, newWord in
+            displayedWord = newWord
         }
     }
 
@@ -47,6 +68,9 @@ struct ScanResultSheet: View {
                 .padding(.bottom, 16)
 
             wordRow
+
+            correctionButton
+                .padding(.top, 12)
 
             Spacer().frame(height: 20)
 
@@ -83,19 +107,19 @@ struct ScanResultSheet: View {
             thumbnail
 
             VStack(alignment: .leading, spacing: 0) {
-                Text(word.hangul)
+                Text(displayedWord.hangul)
                     .font(AppFont.hangul(42))
                     .foregroundStyle(Color.ink)
 
                 Spacer().frame(height: 7)
 
                 if album.romanizationEnabled {
-                    Text(word.romanization)
+                    Text(displayedWord.romanization)
                         .font(AppFont.ui(12, .semibold))
                         .foregroundStyle(Color.accent700)
                 }
 
-                Text(word.gloss)
+                Text(displayedWord.gloss)
                     .font(AppFont.ui(15))
                     .foregroundStyle(Color.ink.opacity(0.58))
             }
@@ -126,10 +150,11 @@ struct ScanResultSheet: View {
 
     private var audioButton: some View {
         Button {
-            SpeechPlayer.shared.speak(word.hangul)
+            SpeechPlayer.shared.speak(displayedWord.hangul)
         } label: {
             Image(systemName: "play.fill")
-                .font(.system(size: 17, weight: .bold))
+                .imageScale(.medium)
+                .fontWeight(.bold)
                 .foregroundStyle(Color.bg)
                 .offset(x: 2)
                 .frame(width: 50, height: 50)
@@ -137,17 +162,30 @@ struct ScanResultSheet: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Hear \(word.gloss) in Korean")
+        .accessibilityLabel("Hear \(displayedWord.gloss) in Korean")
+    }
+
+    private var correctionButton: some View {
+        Button {
+            isShowingWordPicker = true
+        } label: {
+            Text("Not this? Pick the right word")
+                .font(AppFont.ui(13, .semibold))
+                .foregroundStyle(Color.accent700)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var sentenceCard: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(word.sentence.korean)
+            Text(displayedWord.sentence.korean)
                 .font(AppFont.hangul(19))
                 .lineSpacing(9)
                 .foregroundStyle(Color.ink)
 
-            Text(word.sentence.english)
+            Text(displayedWord.sentence.english)
                 .font(AppFont.ui(12.5))
                 .lineSpacing(6)
                 .foregroundStyle(Color.ink.opacity(0.55))
@@ -197,6 +235,12 @@ struct ScanResultSheet: View {
                     }
                 }
             }
+    }
+
+    private func pick(_ word: Word) {
+        ScanFlowModel.active?.correct(to: word)
+        displayedWord = word
+        isShowingWordPicker = false
     }
 }
 

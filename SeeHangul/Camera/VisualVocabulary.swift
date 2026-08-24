@@ -49,6 +49,9 @@ struct VisualVocabulary: Sendable {
     /// Tuning knob measured against real photographs: the best cosine score
     /// must beat the runner-up by this margin.
     static let minimumMargin: Float = 0.012
+    /// Image-to-image similarity is much sharper than image-to-text, so a
+    /// taught crop needs a substantially higher floor than `scoreFloor`.
+    static let learnedFloor: Float = 0.75
 
     /// The bundle file is read at most once for the lifetime of the process.
     static let bundled: VisualVocabulary? = VisualVocabulary(bundle: .main)
@@ -67,9 +70,10 @@ struct VisualVocabulary: Sendable {
     }
 
     private let entries: [Entry]
+    private let exemplarSource: LearnedExemplarSource
 
     /// Test and tool-facing construction for already parsed embeddings.
-    init(entries: [Entry]) {
+    init(entries: [Entry], exemplarStore: ExemplarStore = .shared) {
         self.entries = entries.compactMap { entry -> Entry? in
             guard let word = entry.word ?? WordCatalog.word(forHangul: entry.hangul),
                   let vector = Self.normalized(entry.vector) else { return nil }
@@ -78,6 +82,7 @@ struct VisualVocabulary: Sendable {
                          vector: vector,
                          word: word)
         }
+        exemplarSource = LearnedExemplarSource(store: exemplarStore)
     }
 
     /// Loads `VocabularyEmbeddings.json`; a missing or malformed file simply
@@ -87,7 +92,7 @@ struct VisualVocabulary: Sendable {
                                    withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(EmbeddingsFile.self, from: data),
-              file.model == "mobileclip_s0",
+              file.model == "mobileclip_s2",
               file.dimension > 0,
               file.dimension <= 1_000_000,
               file.normalized else {
@@ -112,6 +117,10 @@ struct VisualVocabulary: Sendable {
     /// Finds the catalog word with the highest cosine similarity.
     func match(_ features: [Float]) -> (word: Word, score: Float)? {
         guard let query = Self.normalized(features) else { return nil }
+
+        if let learnedMatch = learnedMatch(for: query) {
+            return learnedMatch
+        }
 
         var bestWord: Word?
         var bestScore = -Float.greatestFiniteMagnitude
@@ -147,6 +156,27 @@ struct VisualVocabulary: Sendable {
         return (word: bestWord, score: bestScore)
     }
 
+    private func learnedMatch(for query: [Float]) -> (word: Word, score: Float)? {
+        var bestWord: Word?
+        var bestScore = -Float.greatestFiniteMagnitude
+
+        for learned in exemplarSource.entries where learned.exemplar.vector.count == query.count {
+            var score = Float.zero
+            for index in query.indices {
+                score += query[index] * learned.exemplar.vector[index]
+            }
+            guard score.isFinite else { continue }
+
+            if score > bestScore {
+                bestScore = score
+                bestWord = learned.word
+            }
+        }
+
+        guard let bestWord, bestScore >= Self.learnedFloor else { return nil }
+        return (word: bestWord, score: bestScore)
+    }
+
     private static func decodeLittleEndianFloat32(_ data: Data,
                                                   dimension: Int) -> [Float]? {
         guard dimension > 0, data.count == dimension * MemoryLayout<Float>.size else {
@@ -171,5 +201,43 @@ struct VisualVocabulary: Sendable {
         let length = sqrtf(values.reduce(Float.zero) { $0 + ($1 * $1) })
         guard length.isFinite, length > 0 else { return nil }
         return values.map { $0 / length }
+    }
+}
+
+private final class LearnedExemplarSource: @unchecked Sendable {
+    struct Entry: Sendable {
+        let exemplar: LearnedExemplar
+        let word: Word
+    }
+
+    private let store: ExemplarStore
+    private let lock = NSLock()
+    private var wordsByHangul: [String: Word] = [:]
+    private var unknownHangul: Set<String> = []
+
+    init(store: ExemplarStore) {
+        self.store = store
+    }
+
+    var entries: [Entry] {
+        store.exemplars.compactMap { exemplar in
+            guard let word = word(for: exemplar.hangul) else { return nil }
+            return Entry(exemplar: exemplar, word: word)
+        }
+    }
+
+    private func word(for hangul: String) -> Word? {
+        lock.lock()
+        defer { lock.unlock() }
+
+        if let word = wordsByHangul[hangul] { return word }
+        if unknownHangul.contains(hangul) { return nil }
+
+        guard let word = WordCatalog.word(forHangul: hangul) else {
+            unknownHangul.insert(hangul)
+            return nil
+        }
+        wordsByHangul[hangul] = word
+        return word
     }
 }
