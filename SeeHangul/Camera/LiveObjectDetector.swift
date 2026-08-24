@@ -43,25 +43,37 @@ final class LiveObjectDetector {
         guard extent.width > 0, extent.height > 0 else { return [] }
 
         let boxes = salientBoxes(in: pixelBuffer, orientation: orientation)
-        let candidates = [ScanReticle.visionRect] + boxes.map(\.boundingBox)
+        // The reticle is a naming candidate, not a position: it exists so that
+        // whatever the learner centres gets read even when saliency ignored it.
+        // Its box is the square itself, fixed to the middle of the screen, so a
+        // pin placed on it cannot follow anything.
+        let candidates = [(ScanReticle.visionRect, true)] + boxes.map { ($0.boundingBox, false) }
 
         var sightings: [ObjectSighting] = []
-        var named: [String: Int] = [:]
+        var placement: [String: (index: Int, isReticle: Bool)] = [:]
 
-        for bounds in candidates {
+        for (bounds, isReticle) in candidates {
             guard let sighting = classify(bounds, in: image, extent: extent) else { continue }
 
-            if let index = named[sighting.word.hangul] {
-                let existingOverlap = sightings[index].bounds
+            guard let existing = placement[sighting.word.hangul] else {
+                placement[sighting.word.hangul] = (sightings.count, isReticle)
+                sightings.append(sighting)
+                continue
+            }
+
+            if existing.isReticle, !isReticle {
+                // A real object box tracks the thing; take it over the square.
+                sightings[existing.index] = sighting
+                placement[sighting.word.hangul] = (existing.index, false)
+            } else if !existing.isReticle, !isReticle {
+                // Two real boxes, same word: keep the one the learner is aiming at.
+                let existingOverlap = sightings[existing.index].bounds
                     .intersectionOverUnion(with: ScanReticle.visionRect)
                 let newOverlap = sighting.bounds
                     .intersectionOverUnion(with: ScanReticle.visionRect)
                 if newOverlap > existingOverlap {
-                    sightings[index] = sighting
+                    sightings[existing.index] = sighting
                 }
-            } else {
-                named[sighting.word.hangul] = sightings.count
-                sightings.append(sighting)
             }
         }
         return sightings

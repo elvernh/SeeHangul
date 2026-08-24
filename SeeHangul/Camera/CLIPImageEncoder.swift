@@ -27,7 +27,7 @@ final class CLIPImageEncoder: @unchecked Sendable {
 
     /// Fails without loading the model when the compiled resource is absent.
     init?(bundle: Bundle = .main) {
-        guard let url = bundle.url(forResource: "mobileclip_s2_image",
+        guard let url = bundle.url(forResource: "mobileclip_blt_image",
                                    withExtension: "mlmodelc") else {
             return nil
         }
@@ -54,11 +54,17 @@ final class CLIPImageEncoder: @unchecked Sendable {
                                 y: 0,
                                 width: CGFloat(width),
                                 height: CGFloat(height))
+        // Scale both axes by the same factor and centre what is left over.
+        // Scaling them independently squashes a wide crop into a square, which
+        // is not a picture CLIP was ever trained on.
+        let scale = max(CGFloat(width) / extent.width, CGFloat(height) / extent.height)
+        let filled = CGSize(width: extent.width * scale, height: extent.height * scale)
         let scaled = image
             .transformed(by: CGAffineTransform(translationX: -extent.minX,
                                                y: -extent.minY))
-            .transformed(by: CGAffineTransform(scaleX: CGFloat(width) / extent.width,
-                                               y: CGFloat(height) / extent.height))
+            .transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+            .transformed(by: CGAffineTransform(translationX: (CGFloat(width) - filled.width) / 2,
+                                               y: (CGFloat(height) - filled.height) / 2))
 
         guard let cgImage = context.createCGImage(scaled, from: targetRect),
               let imageValue = try? MLFeatureValue(cgImage: cgImage,

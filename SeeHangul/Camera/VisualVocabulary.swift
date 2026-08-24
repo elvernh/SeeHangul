@@ -45,7 +45,13 @@ struct VisualVocabulary: Sendable {
 
     /// Tuning knob measured against real photographs: the best cosine score
     /// must reach this absolute floor before a word is shown.
-    static let scoreFloor: Float = 0.18
+    ///
+    /// Scores are model-specific and must be re-measured whenever the encoder
+    /// changes. On MobileCLIP-BLT a correct answer lands around 0.19–0.21 and a
+    /// picture of no particular object around 0.17, so the floor sits low and
+    /// the runner-up margin does most of the discriminating — the same photos
+    /// separate by 0.045 against 0.010.
+    static let scoreFloor: Float = 0.16
     /// Tuning knob measured against real photographs: the best cosine score
     /// must beat the runner-up by this margin.
     static let minimumMargin: Float = 0.012
@@ -92,7 +98,7 @@ struct VisualVocabulary: Sendable {
                                    withExtension: "json"),
               let data = try? Data(contentsOf: url),
               let file = try? JSONDecoder().decode(EmbeddingsFile.self, from: data),
-              file.model == "mobileclip_s2",
+              file.model == "mobileclip_blt",
               file.dimension > 0,
               file.dimension <= 1_000_000,
               file.normalized else {

@@ -318,7 +318,7 @@ def main() -> None:
     root = Path(__file__).resolve().parents[1]
     catalog_path = root / "SeeHangul" / "Model" / "WordCatalog.swift"
     bpe_path = root / "Tools" / "models" / BPE_CACHE_NAME
-    model_path = root / "Tools" / "models" / "mobileclip_s2_text.mlpackage"
+    model_path = root / "Tools" / "models" / "mobileclip_blt_text.mlpackage"
     output_path = root / "SeeHangul" / "Resources" / "VocabularyEmbeddings.json"
 
     catalog = parse_catalog(catalog_path)
@@ -328,7 +328,7 @@ def main() -> None:
     embeddings = build_embeddings(catalog, model, input_feature, output_name, tokenizer, np)
 
     payload = {
-        "model": "mobileclip_s2",
+        "model": "mobileclip_blt",
         "dimension": EMBEDDING_DIMENSION,
         "normalized": True,
         "entries": embeddings,
