@@ -32,7 +32,8 @@ struct ObjectTrackingTests {
         var tracks = ObjectTrackSet()
         tracks.update(with: [sighting(cup, box)], at: 0)
         tracks.update(with: [sighting(cup, box)], at: 0.2)
-        #expect(tracks.visible.map(\.id) == ["컵"])
+        #expect(tracks.visible.count == 1)
+        #expect(tracks.visible.first?.word == cup)
     }
 
     @Test func oneWordNeverGetsTwoPins() {
@@ -44,11 +45,29 @@ struct ObjectTrackingTests {
         #expect(tracks.visible.count == 1)
     }
 
+    @Test func duplicateWordPinsKeepTheMoreConfidentTrack() {
+        var tracks = ObjectTrackSet()
+        let otherBox = box.offsetBy(dx: 0.3, dy: 0)
+        for step in 0..<2 {
+            tracks.update(with: [sighting(cup, box, confidence: 0.4),
+                                 sighting(cup, otherBox, confidence: 0.9)],
+                          at: Double(step) * 0.2)
+        }
+
+        #expect(tracks.visible.count == 1)
+        #expect(tracks.visible.first?.confidence == 0.9)
+    }
+
     @Test func theSteadiestPinsComeFirstAndTheRestAreDropped() {
         var tracks = ObjectTrackSet()
         let words = Array(WordCatalog.allWords.prefix(ObjectTrackSet.maxVisible + 2))
         let sightings = words.enumerated().map { index, word in
-            sighting(word, box, confidence: 0.9 - Float(index) * 0.1)
+            sighting(word,
+                    CGRect(x: CGFloat(index) * 0.2,
+                           y: 0.2,
+                           width: 0.15,
+                           height: 0.2),
+                    confidence: 0.9 - Float(index) * 0.1)
         }
         tracks.update(with: sightings, at: 0)
         tracks.update(with: sightings, at: 0.2)
@@ -59,26 +78,76 @@ struct ObjectTrackingTests {
 
     // MARK: - Following
 
-    @Test func aTrackMovesPartWayTowardsItsNewBox() {
+    @Test func aTrackMovesTowardsItsTargetAtAnElapsedTimeBasedRate() {
         var tracks = ObjectTrackSet()
-        tracks.update(with: [sighting(cup, CGRect(x: 0, y: 0, width: 0.2, height: 0.2))], at: 0)
-        tracks.update(with: [sighting(cup, CGRect(x: 1, y: 0, width: 0.2, height: 0.2))], at: 0.2)
+        let initial = CGRect(x: 0, y: 0, width: 0.2, height: 0.2)
+        let target = CGRect(x: 0.08, y: 0.02, width: 0.2, height: 0.2)
+        tracks.update(with: [sighting(cup, initial)], at: 0)
+        tracks.advance(to: 0)
+        tracks.update(with: [sighting(cup, target)], at: 0.01)
+        #expect(tracks.tracks[0].bounds == initial)
+        tracks.advance(to: 0.1)
 
         let moved = tracks.tracks[0].bounds.minX
         #expect(moved > 0)
-        #expect(moved < 1)
-        #expect(abs(moved - ObjectTrackSet.smoothing) < 0.0001)
+        #expect(moved < target.minX)
     }
 
     @Test func repeatedSightingsConvergeOnTheNewBox() {
         var tracks = ObjectTrackSet()
-        let target = CGRect(x: 0.8, y: 0.5, width: 0.2, height: 0.2)
+        let target = CGRect(x: 0.08, y: 0.02, width: 0.2, height: 0.2)
         tracks.update(with: [sighting(cup, CGRect(x: 0, y: 0, width: 0.2, height: 0.2))], at: 0)
-        for step in 1...12 {
-            tracks.update(with: [sighting(cup, target)], at: Double(step) * 0.2)
+        tracks.advance(to: 0)
+        tracks.update(with: [sighting(cup, target)], at: 0.01)
+        for step in 1...20 {
+            tracks.advance(to: Double(step) * 0.05)
         }
         #expect(abs(tracks.tracks[0].bounds.minX - target.minX) < 0.01)
         #expect(abs(tracks.tracks[0].bounds.minY - target.minY) < 0.01)
+    }
+
+    @Test func elapsedMotionDoesNotDependOnHowManyAdvanceStepsItUses() {
+        let initial = CGRect(x: 0, y: 0, width: 0.2, height: 0.2)
+        let target = CGRect(x: 0.06, y: 0.02, width: 0.25, height: 0.2)
+
+        var oneStep = ObjectTrackSet()
+        oneStep.update(with: [sighting(cup, initial)], at: 0)
+        oneStep.advance(to: 0)
+        oneStep.update(with: [sighting(cup, target)], at: 0.01)
+        oneStep.advance(to: 0.1)
+
+        var splitIntoTwo = ObjectTrackSet()
+        splitIntoTwo.update(with: [sighting(cup, initial)], at: 0)
+        splitIntoTwo.advance(to: 0)
+        splitIntoTwo.update(with: [sighting(cup, target)], at: 0.01)
+        splitIntoTwo.advance(to: 0.05)
+        splitIntoTwo.advance(to: 0.1)
+
+        #expect(abs(oneStep.tracks[0].bounds.minX - splitIntoTwo.tracks[0].bounds.minX) < 0.000001)
+        #expect(abs(oneStep.tracks[0].bounds.minY - splitIntoTwo.tracks[0].bounds.minY) < 0.000001)
+        #expect(abs(oneStep.tracks[0].bounds.width - splitIntoTwo.tracks[0].bounds.width) < 0.000001)
+    }
+
+    @Test func overlappingBoxesKeepTheirTrackWhenTheWordChanges() {
+        var tracks = ObjectTrackSet()
+        tracks.update(with: [sighting(cup, box)], at: 0)
+        let originalID = tracks.tracks[0].id
+        tracks.update(with: [sighting(book, box.offsetBy(dx: 0.02, dy: 0.01))], at: 0.2)
+
+        #expect(tracks.tracks.count == 1)
+        #expect(tracks.tracks[0].id == originalID)
+        #expect(tracks.tracks[0].word == book)
+    }
+
+    @Test func subDeadbandJitterDoesNotChangeTheTargetOrDrawnBounds() {
+        var tracks = ObjectTrackSet()
+        tracks.update(with: [sighting(cup, box)], at: 0)
+        tracks.advance(to: 0)
+        tracks.update(with: [sighting(cup, box.offsetBy(dx: 0.002, dy: -0.003))], at: 0.01)
+        tracks.advance(to: 0.2)
+
+        #expect(tracks.tracks[0].target == box)
+        #expect(tracks.tracks[0].bounds == box)
     }
 
     // MARK: - Forgetting
@@ -101,12 +170,13 @@ struct ObjectTrackingTests {
 
     @Test func losingOneObjectLeavesTheOthersAlone() {
         var tracks = ObjectTrackSet()
-        tracks.update(with: [sighting(cup, box), sighting(book, box)], at: 0)
-        tracks.update(with: [sighting(cup, box), sighting(book, box)], at: 0.2)
+        let bookBox = box.offsetBy(dx: 0.3, dy: 0)
+        tracks.update(with: [sighting(cup, box), sighting(book, bookBox)], at: 0)
+        tracks.update(with: [sighting(cup, box), sighting(book, bookBox)], at: 0.2)
         for step in 2...6 {
             tracks.update(with: [sighting(cup, box)], at: Double(step) * 0.2)
         }
-        #expect(tracks.visible.map(\.id) == ["컵"])
+        #expect(tracks.visible.map(\.word) == [cup])
     }
 
     @Test func resettingClearsEverything() {

@@ -4,8 +4,8 @@
 //
 //  Detection runs a few times a second; the label has to look like it is glued
 //  to the object at sixty. That gap is what this file closes — sightings come
-//  in, tracks come out, and a track keeps its identity, smooths its way to each
-//  new box, and outlives a frame or two of the detector losing sight of it.
+//  in, tracks come out, and a track keeps its identity, eases towards the latest
+//  target, and outlives a frame or two of the detector losing sight of it.
 //
 //  Pure value logic, no Vision, no camera. That is what makes it testable.
 //
@@ -24,21 +24,37 @@ struct ObjectSighting: Sendable, Equatable {
 /// A sighting that has survived long enough to be worth drawing, carried
 /// forward across frames.
 struct ObjectTrack: Identifiable, Equatable {
-    /// One pin per word. Two cups in frame are still one 컵 to learn.
-    var id: String { word.hangul }
+    /// Stable for the life of this track, including when the detector relabels it.
+    let id: UUID
 
     var word: Word
+    /// The box currently drawn by the overlay.
     var bounds: CGRect
+    /// The latest detector box. `advance(to:)` eases `bounds` towards it.
+    var target: CGRect
     var confidence: Float
     var sightingCount: Int
     var lastSeen: TimeInterval
+
+    init(word: Word,
+         bounds: CGRect,
+         confidence: Float,
+         sightingCount: Int,
+         lastSeen: TimeInterval) {
+        id = UUID()
+        self.word = word
+        self.bounds = bounds
+        target = bounds
+        self.confidence = confidence
+        self.sightingCount = sightingCount
+        self.lastSeen = lastSeen
+    }
 }
 
 /// The set of live tracks, updated one detector pass at a time.
 struct ObjectTrackSet: Equatable {
-    /// How far a track moves towards its new box per pass. Low enough to damp
-    /// detector jitter, high enough that the pin keeps up with a moving phone.
-    static let smoothing: CGFloat = 0.45
+    /// Time constant for the frame-rate-independent target interpolation.
+    static let tau: TimeInterval = 0.09
     /// How long a track survives without being seen again. Roughly three
     /// detector passes — enough to ride out a blurred frame, short enough that
     /// a pin does not linger over an object that has left the shot.
@@ -47,24 +63,53 @@ struct ObjectTrackSet: Equatable {
     static let minimumSightings = 2
     /// More than this and the viewfinder is a wall of cards.
     static let maxVisible = 3
+    /// Ignore tiny normalised box changes so detector noise cannot wobble a
+    /// resting card.
+    static let targetDeadband: CGFloat = 0.004
+
+    private static let minimumMatchIoU: CGFloat = 0.3
 
     private(set) var tracks: [ObjectTrack] = []
+    private var lastAdvanceTime: TimeInterval? = nil
 
     /// The tracks worth drawing, steadiest first.
     var visible: [ObjectTrack] {
-        tracks
-            .filter { $0.sightingCount >= Self.minimumSightings }
+        var onePerWord: [ObjectTrack] = []
+        for track in tracks where track.sightingCount >= Self.minimumSightings {
+            if let index = onePerWord.firstIndex(where: { $0.word.hangul == track.word.hangul }) {
+                if track.confidence > onePerWord[index].confidence {
+                    onePerWord[index] = track
+                }
+            } else {
+                onePerWord.append(track)
+            }
+        }
+
+        return onePerWord
             .sorted { $0.confidence > $1.confidence }
             .prefix(Self.maxVisible)
             .map { $0 }
     }
 
-    /// Folds one detector pass in and drops whatever has gone stale.
+    /// Folds one detector pass in and drops whatever has gone stale. Detection
+    /// only changes a target; drawing motion happens in `advance(to:)`.
     mutating func update(with sightings: [ObjectSighting], at time: TimeInterval) {
         for sighting in sightings {
-            if let index = tracks.firstIndex(where: { $0.word.hangul == sighting.word.hangul }) {
-                tracks[index].bounds = tracks[index].bounds.blended(towards: sighting.bounds,
-                                                                   by: Self.smoothing)
+            var bestIndex: Int?
+            var bestIoU: CGFloat = 0
+            for index in tracks.indices {
+                let iou = tracks[index].target.intersectionOverUnion(with: sighting.bounds)
+                if iou > bestIoU {
+                    bestIndex = index
+                    bestIoU = iou
+                }
+            }
+
+            if let index = bestIndex, bestIoU >= Self.minimumMatchIoU {
+                if tracks[index].target.hasMeaningfulChange(to: sighting.bounds,
+                                                             threshold: Self.targetDeadband) {
+                    tracks[index].target = sighting.bounds
+                }
                 tracks[index].word = sighting.word
                 tracks[index].confidence = sighting.confidence
                 tracks[index].sightingCount += 1
@@ -80,6 +125,23 @@ struct ObjectTrackSet: Equatable {
         prune(at: time)
     }
 
+    /// Advances all drawn boxes by the same elapsed-time interpolation step.
+    mutating func advance(to time: TimeInterval) {
+        guard let previousTime = lastAdvanceTime else {
+            lastAdvanceTime = time
+            return
+        }
+
+        let dt = min(max(time - previousTime, 0.001), 0.25)
+        lastAdvanceTime = time
+        let amount = CGFloat(1 - exp(-dt / Self.tau))
+
+        for index in tracks.indices {
+            tracks[index].bounds = tracks[index].bounds.blended(towards: tracks[index].target,
+                                                               by: amount)
+        }
+    }
+
     /// Called on its own between passes so a pin fades on time even when the
     /// detector has stopped reporting entirely.
     mutating func prune(at time: TimeInterval) {
@@ -88,10 +150,30 @@ struct ObjectTrackSet: Equatable {
 
     mutating func removeAll() {
         tracks.removeAll()
+        lastAdvanceTime = nil
     }
 }
 
 extension CGRect {
+    /// The intersection-over-union of two rectangles, or zero when they do
+    /// not have positive-area overlap.
+    func intersectionOverUnion(with other: CGRect) -> CGFloat {
+        guard width > 0, height > 0, other.width > 0, other.height > 0 else {
+            return 0
+        }
+
+        let intersectionWidth = min(maxX, other.maxX) - max(minX, other.minX)
+        let intersectionHeight = min(maxY, other.maxY) - max(minY, other.minY)
+        guard intersectionWidth > 0, intersectionHeight > 0 else {
+            return 0
+        }
+
+        let intersectionArea = intersectionWidth * intersectionHeight
+        let unionArea = width * height + other.width * other.height - intersectionArea
+        guard unionArea > 0 else { return 0 }
+        return intersectionArea / unionArea
+    }
+
     /// Moves each edge a fraction of the way towards `other`.
     func blended(towards other: CGRect, by amount: CGFloat) -> CGRect {
         let t = min(max(amount, 0), 1)
@@ -100,5 +182,13 @@ extension CGRect {
                       y: lerp(minY, other.minY),
                       width: lerp(width, other.width),
                       height: lerp(height, other.height))
+    }
+
+    /// Returns whether any box component moved beyond the detector deadband.
+    fileprivate func hasMeaningfulChange(to other: CGRect, threshold: CGFloat) -> Bool {
+        abs(minX - other.minX) >= threshold ||
+            abs(minY - other.minY) >= threshold ||
+            abs(width - other.width) >= threshold ||
+            abs(height - other.height) >= threshold
     }
 }

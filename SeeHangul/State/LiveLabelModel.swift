@@ -17,9 +17,8 @@ import SwiftUI
 @Observable
 @MainActor
 final class LiveLabelModel {
-    /// How often stale tracks are swept, independent of the detector. Without
-    /// this a pin would hang around whenever detection stops reporting.
-    private static let pruneInterval: Duration = .milliseconds(120)
+    /// Display-rate cadence for interpolation and stale-track pruning.
+    private static let displayInterval: Duration = .milliseconds(16)
 
     private(set) var tracks: [ObjectTrack] = []
     /// The size of the frame the boxes are relative to. Zero until the first
@@ -56,7 +55,7 @@ final class LiveLabelModel {
         guard sweepTask == nil else { return }
         sweepTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: Self.pruneInterval)
+                try? await Task.sleep(for: Self.displayInterval)
                 guard !Task.isCancelled else { return }
                 self?.sweep()
             }
@@ -64,7 +63,9 @@ final class LiveLabelModel {
     }
 
     private func sweep() {
-        trackSet.prune(at: CACurrentMediaTime())
+        let now = CACurrentMediaTime()
+        trackSet.advance(to: now)
+        trackSet.prune(at: now)
         publish()
     }
 
