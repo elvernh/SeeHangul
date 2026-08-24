@@ -4,6 +4,7 @@
 //
 
 import CoreGraphics
+import Foundation
 import Testing
 @testable import SeeHangul
 
@@ -126,6 +127,46 @@ struct ObjectTrackingTests {
         #expect(abs(oneStep.tracks[0].bounds.minX - splitIntoTwo.tracks[0].bounds.minX) < 0.000001)
         #expect(abs(oneStep.tracks[0].bounds.minY - splitIntoTwo.tracks[0].bounds.minY) < 0.000001)
         #expect(abs(oneStep.tracks[0].bounds.width - splitIntoTwo.tracks[0].bounds.width) < 0.000001)
+    }
+
+    @Test func aSteadilyMovingTrackLeadsPlainInterpolation() {
+        let initial = CGRect(x: 0.1, y: 0.2, width: 0.2, height: 0.2)
+        let firstTarget = initial.offsetBy(dx: 0.04, dy: 0)
+        let latestTarget = firstTarget.offsetBy(dx: 0.04, dy: 0)
+        var tracks = ObjectTrackSet()
+        tracks.update(with: [sighting(cup, initial)], at: 0)
+        tracks.advance(to: 0)
+        tracks.update(with: [sighting(cup, firstTarget)], at: 0.1)
+        tracks.update(with: [sighting(cup, latestTarget)], at: 0.2)
+        tracks.advance(to: 0.3)
+
+        let amount = CGFloat(1 - exp(-0.3 / ObjectTrackSet.tau))
+        let plainInterpolation = initial.blended(towards: latestTarget, by: amount)
+        #expect(tracks.tracks[0].bounds.minX > plainInterpolation.minX)
+    }
+
+    @Test func aStationaryTargetHasNoVelocityLead() {
+        var tracks = ObjectTrackSet()
+        tracks.update(with: [sighting(cup, box)], at: 0)
+        tracks.advance(to: 0)
+        tracks.update(with: [sighting(cup, box)], at: 0.1)
+        tracks.advance(to: 0.2)
+
+        #expect(tracks.tracks[0].bounds == box)
+    }
+
+    @Test func aWildJumpCannotLeadTheDrawnBoxPastTheClamp() {
+        let initial = CGRect(x: 0.72, y: 0.2, width: 0.2, height: 0.2)
+        let target = initial.offsetBy(dx: 0.07, dy: 0)
+        var tracks = ObjectTrackSet()
+        tracks.update(with: [sighting(cup, initial)], at: 0)
+        tracks.advance(to: 0)
+        tracks.update(with: [sighting(cup, target)], at: 0.01)
+        tracks.advance(to: 0.1)
+
+        let drawn = tracks.tracks[0].bounds
+        #expect(drawn.maxX <= 1)
+        #expect(drawn.minX <= target.minX + ObjectTrackSet.maximumLead)
     }
 
     @Test func overlappingBoxesKeepTheirTrackWhenTheWordChanges() {

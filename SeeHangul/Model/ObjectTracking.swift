@@ -35,6 +35,9 @@ struct ObjectTrack: Identifiable, Equatable {
     var confidence: Float
     var sightingCount: Int
     var lastSeen: TimeInterval
+    /// Normalised box-origin velocity, in units per second, from the latest
+    /// pair of detector updates.
+    var velocity: CGVector
 
     init(word: Word,
          bounds: CGRect,
@@ -48,13 +51,22 @@ struct ObjectTrack: Identifiable, Equatable {
         self.confidence = confidence
         self.sightingCount = sightingCount
         self.lastSeen = lastSeen
+        velocity = .zero
     }
 }
 
 /// The set of live tracks, updated one detector pass at a time.
 struct ObjectTrackSet: Equatable {
     /// Time constant for the frame-rate-independent target interpolation.
-    static let tau: TimeInterval = 0.09
+    static let tau: TimeInterval = 0.05
+    /// Project a recent target forward by roughly one display-sized motion
+    /// horizon so a label meets a moving object instead of trailing it.
+    static let velocityLeadTime: TimeInterval = 0.05
+    /// Bound one bad detector delta to a small normalized movement.
+    static let maximumLead: CGFloat = 0.012
+    /// Velocity is only predictive while its target observation is recent;
+    /// stale velocity must settle back onto the detector target.
+    static let velocityMemory: TimeInterval = 0.12
     /// How long a track survives without being seen again. Roughly three
     /// detector passes — enough to ride out a blurred frame, short enough that
     /// a pin does not linger over an object that has left the shot.
@@ -106,9 +118,16 @@ struct ObjectTrackSet: Equatable {
             }
 
             if let index = bestIndex, bestIoU >= Self.minimumMatchIoU {
-                if tracks[index].target.hasMeaningfulChange(to: sighting.bounds,
-                                                             threshold: Self.targetDeadband) {
+                let previousTarget = tracks[index].target
+                let hasMeaningfulChange = previousTarget.hasMeaningfulChange(to: sighting.bounds,
+                                                                               threshold: Self.targetDeadband)
+                if hasMeaningfulChange {
                     tracks[index].target = sighting.bounds
+                    tracks[index].velocity = Self.velocity(from: previousTarget,
+                                                            to: sighting.bounds,
+                                                            over: time - tracks[index].lastSeen)
+                } else {
+                    tracks[index].velocity = .zero
                 }
                 tracks[index].word = sighting.word
                 tracks[index].confidence = sighting.confidence
@@ -137,7 +156,8 @@ struct ObjectTrackSet: Equatable {
         let amount = CGFloat(1 - exp(-dt / Self.tau))
 
         for index in tracks.indices {
-            tracks[index].bounds = tracks[index].bounds.blended(towards: tracks[index].target,
+            let target = projectedTarget(for: tracks[index], at: time)
+            tracks[index].bounds = tracks[index].bounds.blended(towards: target,
                                                                by: amount)
         }
     }
@@ -151,6 +171,32 @@ struct ObjectTrackSet: Equatable {
     mutating func removeAll() {
         tracks.removeAll()
         lastAdvanceTime = nil
+    }
+
+    private static func velocity(from previous: CGRect,
+                                 to next: CGRect,
+                                 over elapsed: TimeInterval) -> CGVector {
+        guard elapsed > 0 else { return .zero }
+        let seconds = CGFloat(elapsed)
+        return CGVector(dx: (next.minX - previous.minX) / seconds,
+                        dy: (next.minY - previous.minY) / seconds)
+    }
+
+    private func projectedTarget(for track: ObjectTrack,
+                                 at time: TimeInterval) -> CGRect {
+        let clampedTarget = track.target.clampedToNormalizedFrame()
+        guard time - track.lastSeen <= Self.velocityMemory else {
+            return clampedTarget
+        }
+
+        let leadX = min(max(track.velocity.dx * CGFloat(Self.velocityLeadTime),
+                            -Self.maximumLead),
+                        Self.maximumLead)
+        let leadY = min(max(track.velocity.dy * CGFloat(Self.velocityLeadTime),
+                            -Self.maximumLead),
+                        Self.maximumLead)
+        return clampedTarget.offsetBy(dx: leadX, dy: leadY)
+            .clampedToNormalizedFrame()
     }
 }
 
@@ -190,5 +236,16 @@ extension CGRect {
             abs(minY - other.minY) >= threshold ||
             abs(width - other.width) >= threshold ||
             abs(height - other.height) >= threshold
+    }
+
+    fileprivate func clampedToNormalizedFrame() -> CGRect {
+        let clampedWidth = min(max(width, 0), 1)
+        let clampedHeight = min(max(height, 0), 1)
+        let clampedX = min(max(minX, 0), 1 - clampedWidth)
+        let clampedY = min(max(minY, 0), 1 - clampedHeight)
+        return CGRect(x: clampedX,
+                      y: clampedY,
+                      width: clampedWidth,
+                      height: clampedHeight)
     }
 }

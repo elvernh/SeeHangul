@@ -11,6 +11,8 @@
 import AVFoundation
 import CoreMedia
 import CoreVideo
+import Foundation
+import os
 
 /// One detector pass: what was found, and how big the frame was, so the view
 /// can place the boxes.
@@ -22,15 +24,27 @@ struct DetectionFrame: Sendable, Equatable {
 /// `@unchecked Sendable` because every mutation happens on the one serial queue
 /// the video output is configured with, and nothing else touches this object.
 final class FrameDetector: NSObject, @unchecked Sendable {
-    /// Five passes a second. Fast enough that a pin keeps up with a hand-held
-    /// phone, slow enough to leave the camera thermal headroom.
-    static let interval: CFTimeInterval = 0.2
+    /// The documented cadence floor. It gives a cheap pass about 16 Hz while
+    /// leaving enough capture-queue and thermal headroom for the camera.
+    static let interval: CFTimeInterval = 0.06
+    /// Keep detection from occupying the capture queue continuously when a
+    /// pass becomes expensive.
+    static let headroom: CFTimeInterval = 1.5
 
     let frames: AsyncStream<DetectionFrame>
 
     private let detector = LiveObjectDetector()
     private let continuation: AsyncStream<DetectionFrame>.Continuation
+    private let signposter = OSSignposter(subsystem: "com.elvernh.SeeHangul",
+                                          category: "detection")
+    private let logger = Logger(subsystem: "com.elvernh.SeeHangul",
+                                category: "detection")
+    private let logsDetectionRate = ProcessInfo.processInfo.arguments.contains("-logDetectionRate")
     private var lastRun: CFTimeInterval = 0
+    private var lastDuration: CFTimeInterval = 0
+    private var rateWindowStart: CFTimeInterval?
+    private var ratePassCount = 0
+    private var rateDuration: CFTimeInterval = 0
     private var isEnabled = true
 
     override init() {
@@ -59,10 +73,21 @@ extension FrameDetector: AVCaptureVideoDataOutputSampleBufferDelegate {
         guard isEnabled else { return }
 
         let now = CACurrentMediaTime()
-        guard now - lastRun >= Self.interval else { return }
+        let nextInterval = max(Self.interval, lastDuration * Self.headroom)
+        guard now - lastRun >= nextInterval else { return }
         lastRun = now
 
         guard let buffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+
+        let passStart = CACurrentMediaTime()
+        let signpostID = signposter.makeSignpostID()
+        let signpostState = signposter.beginInterval("Detection pass", id: signpostID)
+        defer {
+            let endedAt = CACurrentMediaTime()
+            lastDuration = endedAt - passStart
+            recordDetectionRate(duration: lastDuration, endedAt: endedAt)
+            signposter.endInterval("Detection pass", signpostState)
+        }
 
         // The connection delivers the buffer already upright, so Vision needs
         // no further orientation hint.
@@ -71,5 +96,26 @@ extension FrameDetector: AVCaptureVideoDataOutputSampleBufferDelegate {
         let sightings = detector.detect(in: buffer)
 
         continuation.yield(DetectionFrame(sightings: sightings, frameSize: size))
+    }
+
+    private func recordDetectionRate(duration: CFTimeInterval,
+                                     endedAt: CFTimeInterval) {
+        guard logsDetectionRate else { return }
+
+        rateWindowStart = rateWindowStart ?? endedAt
+        ratePassCount += 1
+        rateDuration += duration
+
+        guard let windowStart = rateWindowStart,
+              endedAt - windowStart >= 1 else { return }
+
+        let elapsed = endedAt - windowStart
+        let passesPerSecond = Double(ratePassCount) / elapsed
+        let meanDurationMilliseconds = rateDuration / Double(ratePassCount) * 1_000
+        logger.info("detection rate: \(passesPerSecond, privacy: .public) passes/s; mean pass duration: \(meanDurationMilliseconds, privacy: .public) ms")
+
+        rateWindowStart = endedAt
+        ratePassCount = 0
+        rateDuration = 0
     }
 }
