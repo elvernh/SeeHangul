@@ -3,12 +3,11 @@
 //  SeeHangul
 //
 //  What the still-capture path does once, this does continuously: find the
-//  things in frame, name each one, and say where it is. Two Vision passes —
-//  saliency to draw the boxes, classification on each box to name it — because
-//  Vision's classifier reports what a picture is *of*, not where anything sits.
+//  things in frame, name each one, and say where it is. Saliency draws the
+//  boxes; padded crops are named by MobileCLIP or the local Vision fallback.
 //
-//  Entirely on device. The live feed never leaves the phone; the one call that
-//  can is the language-model fallback on a completed hold, in `ScanFlowModel`.
+//  Entirely on device. MobileCLIP names the padded crops when its model and
+//  vocabulary are available; Vision remains the local fallback until then.
 //
 
 import CoreImage
@@ -22,13 +21,20 @@ final class LiveObjectDetector {
     var boxLimit = 4
     /// Boxes smaller than this are specks; larger than this is the whole wall.
     var areaRange: ClosedRange<CGFloat> = 0.015...0.8
-    /// Below this the classifier is guessing, and a wrong word glued to an
-    /// object is worse than no word at all.
+    /// Minimum Vision classifier confidence used only by the fallback path.
+    /// MobileCLIP uses `VisualVocabulary.scoreFloor` and cosine similarity.
     var confidenceThreshold: Float = 0.16
     /// A little context around the box classifies better than a tight crop.
     var cropPadding: CGFloat = 0.08
 
     private let context = CIContext(options: [.cacheIntermediates: false])
+    private let imageEncoder: CLIPImageEncoder?
+    private let vocabulary: VisualVocabulary?
+
+    init() {
+        imageEncoder = CLIPImageEncoder()
+        vocabulary = VisualVocabulary.bundled
+    }
 
     func detect(in pixelBuffer: CVPixelBuffer,
                 orientation: CGImagePropertyOrientation = .up) -> [ObjectSighting] {
@@ -91,6 +97,24 @@ final class LiveObjectDetector {
         let crop = image.cropped(to: pixels)
             .transformed(by: CGAffineTransform(translationX: -pixels.minX, y: -pixels.minY))
 
+        guard let imageEncoder, let vocabulary else {
+            return classifyWithVision(crop, bounds: box.boundingBox)
+        }
+
+        // A failed model evaluation is treated as model unavailability. An
+        // evaluated crop that misses both vocabulary gates stays unlabeled.
+        guard let features = imageEncoder.features(for: crop, in: context) else {
+            return classifyWithVision(crop, bounds: box.boundingBox)
+        }
+        guard let match = vocabulary.match(features) else { return nil }
+
+        return ObjectSighting(word: match.word,
+                              bounds: box.boundingBox,
+                              confidence: match.score)
+    }
+
+    private func classifyWithVision(_ crop: CIImage,
+                                    bounds: CGRect) -> ObjectSighting? {
         let request = VNClassifyImageRequest()
         let handler = VNImageRequestHandler(ciImage: crop, options: [.ciContext: context])
         guard (try? handler.perform([request])) != nil,
@@ -103,7 +127,7 @@ final class LiveObjectDetector {
         where observation.confidence >= confidenceThreshold {
             if let word = WordCatalog.word(forLabel: observation.identifier) {
                 return ObjectSighting(word: word,
-                                      bounds: box.boundingBox,
+                                      bounds: bounds,
                                       confidence: observation.confidence)
             }
         }
