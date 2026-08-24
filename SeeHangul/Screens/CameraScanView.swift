@@ -154,15 +154,29 @@ struct CameraScanView: View {
 
     private var reticle: some View {
         GeometryReader { proxy in
+            let geometry = PreviewGeometry(viewSize: proxy.size, frameSize: live.frameSize)
+
+            // Keep the original viewfinder visible until the detector has
+            // supplied the frame dimensions needed to map its scan region.
+            let fallbackSize: CGFloat = 186
+            let fallbackRect = CGRect(x: (proxy.size.width - fallbackSize) / 2,
+                                      y: proxy.size.height * 0.4 - fallbackSize / 2,
+                                      width: fallbackSize,
+                                      height: fallbackSize)
+            let resolvedRect = geometry.isUsable
+                ? geometry.rect(fromVision: ScanReticle.visionRect)
+                : fallbackRect
+            let labelPadding = resolvedRect.width * 0.1
+
             ZStack {
-                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                RoundedRectangle(cornerRadius: ScanReticle.cornerRadius, style: .continuous)
                     .strokeBorder(Color.bg.opacity(0.35),
                                   style: StrokeStyle(lineWidth: 2.5,
                                                      lineCap: .round,
                                                      dash: [7, 7]))
 
                 // Fills over the hold, then stays for the captured word.
-                RoundedRectangle(cornerRadius: 34, style: .continuous)
+                RoundedRectangle(cornerRadius: ScanReticle.cornerRadius, style: .continuous)
                     .strokeBorder(Color.brand, lineWidth: 3)
                     .padding(-3)
                     .scaleEffect(scan.isHolding || scan.hasCaptured ? 1 : 0.55)
@@ -171,11 +185,11 @@ struct CameraScanView: View {
                     .animation(.easeOut(duration: 0.3), value: scan.hasCaptured)
 
                 centerLabel
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, labelPadding)
                     .shadow(color: Color.ink.opacity(0.35), radius: 6, y: 1)
             }
-            .frame(width: 186, height: 186)
-            .position(x: proxy.size.width / 2, y: proxy.size.height * 0.4)
+            .frame(width: resolvedRect.width, height: resolvedRect.height)
+            .position(x: resolvedRect.midX, y: resolvedRect.midY)
         }
     }
 
@@ -183,8 +197,8 @@ struct CameraScanView: View {
     private var centerLabel: some View {
         if scan.hasCaptured, let word = scan.word {
             VStack(spacing: 0) {
-                // The square leaves 150pt of width, and a four-syllable word
-                // at 54pt does not fit it. Shrink rather than wrap or clip.
+                // Keep a four-syllable word on one line inside the square;
+                // shrink rather than wrap or clip.
                 Text(word.hangul)
                     .font(AppFont.hangul(54))
                     .lineLimit(1)

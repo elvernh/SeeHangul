@@ -43,15 +43,26 @@ final class LiveObjectDetector {
         guard extent.width > 0, extent.height > 0 else { return [] }
 
         let boxes = salientBoxes(in: pixelBuffer, orientation: orientation)
-        guard !boxes.isEmpty else { return [] }
+        let candidates = [ScanReticle.visionRect] + boxes.map(\.boundingBox)
 
         var sightings: [ObjectSighting] = []
-        var named = Set<String>()
+        var named: [String: Int] = [:]
 
-        for box in boxes {
-            guard let sighting = classify(box, in: image, extent: extent) else { continue }
-            guard named.insert(sighting.word.hangul).inserted else { continue }
-            sightings.append(sighting)
+        for bounds in candidates {
+            guard let sighting = classify(bounds, in: image, extent: extent) else { continue }
+
+            if let index = named[sighting.word.hangul] {
+                let existingOverlap = sightings[index].bounds
+                    .intersectionOverUnion(with: ScanReticle.visionRect)
+                let newOverlap = sighting.bounds
+                    .intersectionOverUnion(with: ScanReticle.visionRect)
+                if newOverlap > existingOverlap {
+                    sightings[index] = sighting
+                }
+            } else {
+                named[sighting.word.hangul] = sightings.count
+                sightings.append(sighting)
+            }
         }
         return sightings
     }
@@ -72,18 +83,27 @@ final class LiveObjectDetector {
 
         return objects
             .filter { areaRange.contains($0.boundingBox.width * $0.boundingBox.height) }
-            .sorted { $0.confidence > $1.confidence }
+            .sorted {
+                let firstOverlap = $0.boundingBox
+                    .intersectionOverUnion(with: ScanReticle.visionRect)
+                let secondOverlap = $1.boundingBox
+                    .intersectionOverUnion(with: ScanReticle.visionRect)
+                if firstOverlap != secondOverlap {
+                    return firstOverlap > secondOverlap
+                }
+                return $0.confidence > $1.confidence
+            }
             .prefix(boxLimit)
             .map { $0 }
     }
 
     // MARK: - What they are
 
-    private func classify(_ box: VNRectangleObservation,
+    private func classify(_ bounds: CGRect,
                           in image: CIImage,
                           extent: CGRect) -> ObjectSighting? {
-        let padded = box.boundingBox.insetBy(dx: -box.boundingBox.width * cropPadding,
-                                             dy: -box.boundingBox.height * cropPadding)
+        let padded = bounds.insetBy(dx: -bounds.width * cropPadding,
+                                    dy: -bounds.height * cropPadding)
             .intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
         guard !padded.isNull, padded.width > 0, padded.height > 0 else { return nil }
 
@@ -98,18 +118,18 @@ final class LiveObjectDetector {
             .transformed(by: CGAffineTransform(translationX: -pixels.minX, y: -pixels.minY))
 
         guard let imageEncoder, let vocabulary else {
-            return classifyWithVision(crop, bounds: box.boundingBox)
+            return classifyWithVision(crop, bounds: bounds)
         }
 
         // A failed model evaluation is treated as model unavailability. An
         // evaluated crop that misses both vocabulary gates stays unlabeled.
         guard let features = imageEncoder.features(for: crop, in: context) else {
-            return classifyWithVision(crop, bounds: box.boundingBox)
+            return classifyWithVision(crop, bounds: bounds)
         }
         guard let match = vocabulary.match(features) else { return nil }
 
         return ObjectSighting(word: match.word,
-                              bounds: box.boundingBox,
+                              bounds: bounds,
                               confidence: match.score)
     }
 

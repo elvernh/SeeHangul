@@ -6,6 +6,7 @@
 //  which Korean word the learner actually sees. Raw model labels never surface.
 //
 
+import CoreImage
 import UIKit
 import Vision
 
@@ -26,12 +27,79 @@ struct ObjectRecognizer {
     /// handful they are noise and start pulling the model towards bad guesses.
     var hintLimit = 5
 
+    private static let imageEncoder = CLIPImageEncoder()
+    private static let vocabulary = VisualVocabulary.bundled
+    private static let context = CIContext(options: [.cacheIntermediates: false])
+
+    /// Returns the captured-image rectangle corresponding to the centred
+    /// normalized square used by the viewfinder.
+    static func centeredCropRect(for imageSize: CGSize) -> CGRect? {
+        guard imageSize.width.isFinite,
+              imageSize.height.isFinite,
+              imageSize.width > 0,
+              imageSize.height > 0 else {
+            return nil
+        }
+
+        let target = ScanReticle.visionRect
+        guard target.width > 0,
+              target.height > 0,
+              target.minX >= 0,
+              target.minY >= 0,
+              target.maxX <= 1,
+              target.maxY <= 1 else {
+            return nil
+        }
+
+        let width = imageSize.width * target.width
+        let height = imageSize.height * target.height
+        return CGRect(x: imageSize.width * target.minX,
+                      y: imageSize.height * target.minY,
+                      width: width,
+                      height: height)
+    }
+
     func recognise(_ image: UIImage) async -> Outcome {
         guard let cgImage = image.cgImage else { return .unrecognised(hints: []) }
 
+        if let word = recogniseWithCLIP(image, cgImage: cgImage) {
+            return .recognised(word)
+        }
+
+        return recogniseWithVision(cgImage: cgImage, orientation: image.cgOrientation)
+    }
+
+    private func recogniseWithCLIP(_ image: UIImage, cgImage: CGImage) -> Word? {
+        guard let imageEncoder = Self.imageEncoder,
+              let vocabulary = Self.vocabulary else {
+            return nil
+        }
+
+        let ciImage = CIImage(cgImage: cgImage).oriented(image.cgOrientation)
+        let extent = ciImage.extent
+        let imageToEncode: CIImage
+
+        if let crop = Self.centeredCropRect(for: extent.size) {
+            imageToEncode = ciImage.cropped(to: crop.offsetBy(dx: extent.minX,
+                                                               dy: extent.minY))
+        } else {
+            imageToEncode = ciImage
+        }
+
+        guard let features = imageEncoder.features(for: imageToEncode,
+                                                   in: Self.context),
+              let match = vocabulary.match(features) else {
+            return nil
+        }
+
+        return match.word
+    }
+
+    private func recogniseWithVision(cgImage: CGImage,
+                                     orientation: CGImagePropertyOrientation) -> Outcome {
         let request = VNClassifyImageRequest()
         let handler = VNImageRequestHandler(cgImage: cgImage,
-                                            orientation: image.cgOrientation,
+                                            orientation: orientation,
                                             options: [:])
 
         do {

@@ -14,18 +14,41 @@ struct VisualVocabulary: Sendable {
         let hangul: String
         let prompt: String
         let vector: [Float]
+        /// Resolved once by `VisualVocabulary.init(entries:)`; matching never
+        /// scans the catalog.
+        let word: Word?
 
         init(hangul: String, prompt: String, vector: [Float]) {
             self.hangul = hangul
             self.prompt = prompt
             self.vector = vector
+            word = nil
+        }
+
+        init(word: Word, prompt: String, vector: [Float]) {
+            hangul = word.hangul
+            self.prompt = prompt
+            self.vector = vector
+            self.word = word
+        }
+
+        fileprivate init(hangul: String,
+                         prompt: String,
+                         vector: [Float],
+                         word: Word) {
+            self.hangul = hangul
+            self.prompt = prompt
+            self.vector = vector
+            self.word = word
         }
     }
 
-    /// Best cosine score must reach this absolute floor before a word is shown.
-    static let scoreFloor: Float = 0.22
-    /// Best cosine score must beat the runner-up by this margin.
-    static let minimumMargin: Float = 0.02
+    /// Tuning knob measured against real photographs: the best cosine score
+    /// must reach this absolute floor before a word is shown.
+    static let scoreFloor: Float = 0.18
+    /// Tuning knob measured against real photographs: the best cosine score
+    /// must beat the runner-up by this margin.
+    static let minimumMargin: Float = 0.012
 
     /// The bundle file is read at most once for the lifetime of the process.
     static let bundled: VisualVocabulary? = VisualVocabulary(bundle: .main)
@@ -47,11 +70,13 @@ struct VisualVocabulary: Sendable {
 
     /// Test and tool-facing construction for already parsed embeddings.
     init(entries: [Entry]) {
-        self.entries = entries.compactMap { entry in
-            guard let vector = Self.normalized(entry.vector) else { return nil }
-            return Entry(hangul: entry.hangul,
+        self.entries = entries.compactMap { entry -> Entry? in
+            guard let word = entry.word ?? WordCatalog.word(forHangul: entry.hangul),
+                  let vector = Self.normalized(entry.vector) else { return nil }
+            return Entry(hangul: word.hangul,
                          prompt: entry.prompt,
-                         vector: vector)
+                         vector: vector,
+                         word: word)
         }
     }
 
@@ -93,12 +118,13 @@ struct VisualVocabulary: Sendable {
         var runnerUp = -Float.greatestFiniteMagnitude
 
         for entry in entries where entry.vector.count == query.count {
-            guard let word = WordCatalog.word(forHangul: entry.hangul) else {
+            guard let word = entry.word else {
                 continue
             }
 
-            let score = zip(query, entry.vector).reduce(Float.zero) { partial, pair in
-                partial + (pair.0 * pair.1)
+            var score = Float.zero
+            for index in query.indices {
+                score += query[index] * entry.vector[index]
             }
             guard score.isFinite else { continue }
 
