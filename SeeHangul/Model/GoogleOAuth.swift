@@ -14,6 +14,10 @@ enum GoogleOAuth {
     static let tokenEndpoint = URL(string: "https://oauth2.googleapis.com/token")!
     /// `openid` for the id_token, the other two for the name and email on it.
     static let scopes = ["openid", "email", "profile"]
+    /// Google signs its id_tokens under either spelling of the issuer.
+    static let issuers = ["accounts.google.com", "https://accounts.google.com"]
+    /// Clock skew allowed when checking `exp`.
+    static let expiryLeeway: TimeInterval = 60
 
     /// An iOS OAuth client redirects back through its own reversed client id.
     static func redirectScheme(for clientID: String) -> String? {
@@ -29,7 +33,8 @@ enum GoogleOAuth {
     static func authorizationURL(clientID: String,
                                  redirectURI: String,
                                  pkce: PKCE,
-                                 state: String) -> URL {
+                                 state: String,
+                                 nonce: String) -> URL {
         var components = URLComponents(url: authorizationEndpoint, resolvingAgainstBaseURL: false)!
         components.queryItems = [
             URLQueryItem(name: "client_id", value: clientID),
@@ -39,6 +44,7 @@ enum GoogleOAuth {
             URLQueryItem(name: "code_challenge", value: pkce.challenge),
             URLQueryItem(name: "code_challenge_method", value: pkce.method),
             URLQueryItem(name: "state", value: state),
+            URLQueryItem(name: "nonce", value: nonce),
         ]
         return components.url!
     }
@@ -84,15 +90,33 @@ enum GoogleOAuth {
     }
 
     /// The id_token is a JWT. It arrives over TLS straight from Google's token
-    /// endpoint, so the payload is read without re-verifying the signature —
-    /// exactly what Google's own documentation allows for this hop.
-    static func credential(fromIDToken token: String) throws -> SocialCredential {
+    /// endpoint, so the signature is not re-verified — exactly what Google's own
+    /// documentation allows for this hop. The claims still are: a token issued
+    /// for another app, by someone else, after it expired, or answering a
+    /// different request is not a sign-in.
+    static func credential(fromIDToken token: String,
+                           clientID: String,
+                           nonce: String,
+                           now: Date = .now) throws -> SocialCredential {
         let segments = token.split(separator: ".")
         guard segments.count == 3,
               let payload = PKCE.decodeBase64URL(String(segments[1])),
               let claims = try? JSONDecoder().decode(IDTokenClaims.self, from: payload)
         else {
             throw AuthError.provider("Google's reply could not be read.")
+        }
+
+        guard claims.aud == clientID else {
+            throw AuthError.provider("Google's reply was issued for another app.")
+        }
+        guard issuers.contains(claims.iss) else {
+            throw AuthError.provider("Google's reply came from somewhere else.")
+        }
+        guard claims.nonce == nonce else {
+            throw AuthError.provider("Google's reply did not match this request.")
+        }
+        guard Date(timeIntervalSince1970: claims.exp).addingTimeInterval(expiryLeeway) > now else {
+            throw AuthError.provider("Google's reply had already expired.")
         }
 
         return SocialCredential(provider: .google,
@@ -103,12 +127,16 @@ enum GoogleOAuth {
 
     private struct IDTokenClaims: Decodable {
         let sub: String
+        let aud: String
+        let iss: String
+        let exp: TimeInterval
+        let nonce: String?
         let email: String?
         let name: String?
         let givenName: String?
 
         enum CodingKeys: String, CodingKey {
-            case sub, email, name
+            case sub, aud, iss, exp, nonce, email, name
             case givenName = "given_name"
         }
     }
