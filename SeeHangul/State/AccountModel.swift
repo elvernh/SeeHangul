@@ -22,6 +22,11 @@ final class AccountModel {
     /// the same provider account is recognised as a returning learner.
     private(set) var providerUserID: String = ""
 
+    /// Ssiat as the learner dressed it: expression, ground colour and the one
+    /// sticker they chose to wear. Edited from Profile, drawn wherever the
+    /// learner is represented.
+    private(set) var avatar: Avatar = .default
+
     /// When this device first met the learner. Profile reads it as "learning
     /// since June"; an install that predates it is stamped on first launch.
     private(set) var joinedAt: Date = .now
@@ -42,6 +47,16 @@ final class AccountModel {
         if resettingAccount {
             for key in Key.all { defaults.removeObject(forKey: key) }
         }
+
+        // The avatar belongs to the device, not to a session, so every start
+        // — including the two the UI tests force — reads it back.
+        avatar = Avatar(
+            face: defaults.string(forKey: Key.avatarFace)
+                .flatMap(Avatar.Face.init(rawValue:)) ?? Avatar.default.face,
+            ground: defaults.string(forKey: Key.avatarGround)
+                .flatMap(Avatar.Ground.init(rawValue:)) ?? Avatar.default.ground,
+            pinnedSticker: defaults.string(forKey: Key.avatarSticker)
+        )
 
         switch start {
         case .stored:
@@ -119,6 +134,15 @@ final class AccountModel {
         signOut()
     }
 
+    /// Profile's editor writes both halves at once. An empty name is a slip of
+    /// the thumb, not a request to become nameless, so it keeps the old one.
+    func updateProfile(name: String, avatar: Avatar) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { displayName = trimmed }
+        self.avatar = avatar
+        persist()
+    }
+
     func completeOnboarding() {
         hasCompletedOnboarding = true
         persist()
@@ -139,10 +163,16 @@ final class AccountModel {
         defaults.set(hasCompletedOnboarding, forKey: Key.onboarded)
         defaults.set(provider?.rawValue, forKey: Key.provider)
         defaults.set(providerUserID, forKey: Key.providerUserID)
+        defaults.set(avatar.face.rawValue, forKey: Key.avatarFace)
+        defaults.set(avatar.ground.rawValue, forKey: Key.avatarGround)
+        defaults.set(avatar.pinnedSticker, forKey: Key.avatarSticker)
     }
 
     private enum Key {
-        static var all: [String] { [name, email, signedIn, onboarded, provider, providerUserID, joinedAt] }
+        static var all: [String] {
+            [name, email, signedIn, onboarded, provider, providerUserID, joinedAt,
+             avatarFace, avatarGround, avatarSticker]
+        }
 
         static let name = "account.displayName"
         static let email = "account.email"
@@ -151,5 +181,8 @@ final class AccountModel {
         static let provider = "account.provider"
         static let providerUserID = "account.providerUserID"
         static let joinedAt = "account.joinedAt"
+        static let avatarFace = "account.avatar.face"
+        static let avatarGround = "account.avatar.ground"
+        static let avatarSticker = "account.avatar.sticker"
     }
 }

@@ -129,7 +129,7 @@ struct HomeView: View {
                      labelColor: Color.bg.opacity(0.8))
 
             statCard(value: "\(album.xp)",
-                     label: "XP · level \(album.level)",
+                     label: "total XP",
                      background: .neutral100,
                      valueColor: .ink,
                      labelColor: Color.ink.opacity(0.5))

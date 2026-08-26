@@ -46,8 +46,6 @@ final class AppState {
     static let dailyGoalOptions = [3, 5, 8]
     static let defaultDailyGoal = 5
 
-    var level: Int { xp / 100 + 1 }
-
     /// `nil` until the learner has answered something — the profile shows "—".
     var quizAccuracy: Double? {
         guard answered > 0 else { return nil }
