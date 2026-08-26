@@ -13,6 +13,7 @@ struct RootView: View {
                                              resettingAccount: LaunchFlags.resetsAccount)
     @State private var isRegistering = false
     @State private var isScanning = false
+    @State private var isSplashing = LaunchFlags.showsSplash
 
     var body: some View {
         Group {
@@ -28,11 +29,31 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.25), value: account.hasCompletedOnboarding)
         .environment(album)
         .environment(account)
-        .task { await account.verifyProviderCredential() }
+        .overlay {
+            if isSplashing {
+                SplashView().transition(.opacity)
+            }
+        }
+        .task { await resolveSession() }
         .fullScreenCover(isPresented: $isScanning) {
             CameraScanView()
                 .environment(album)
         }
+    }
+
+    /// The splash plays while the stored credential is checked, then cross-fades.
+    /// It never blocks: whichever finishes last — the check or the minimum hold —
+    /// ends it.
+    private func resolveSession() async {
+        async let verified: Void = account.verifyProviderCredential()
+        async let held: Void = holdSplash()
+        _ = await (verified, held)
+        withAnimation(.easeInOut(duration: 0.35)) { isSplashing = false }
+    }
+
+    private func holdSplash() async {
+        guard isSplashing else { return }
+        try? await Task.sleep(for: SplashView.minimumHold)
     }
 
     /// Sign in and register are the same step of the flow: one goes to the
