@@ -59,8 +59,9 @@ final class AppleAuthService: NSObject {
         }
     }
 
-    /// `.unknown` here almost always means the target is missing the Sign in
-    /// with Apple capability, which is worth saying out loud.
+    /// Apple reports both "this build carries no applesignin entitlement" and
+    /// "nobody is signed in on this device" as `.unknown`, so the message names
+    /// both. `docs/auth-setup.md` carries the check for each.
     nonisolated static func translate(_ error: Error) -> Error {
         guard let error = error as? ASAuthorizationError else { return error }
         switch error.code {

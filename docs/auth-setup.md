@@ -53,6 +53,30 @@ project. The entitlements file is written already —
    the app reports as a missing capability.
 5. Build and run, then tap **Continue with Apple**.
 
+### Checking that the capability actually stuck
+
+Adding the capability is a project-file edit. If the team cannot issue the
+entitlement — a personal team cannot — Xcode shows a red banner in
+**Signing & Capabilities** and writes nothing, so the build still has no
+entitlement and the sign-in still fails with the same message.
+
+Two checks, in order:
+
+```sh
+# 1. Did Xcode write the build setting? Two lines means yes, nothing means no.
+grep -c CODE_SIGN_ENTITLEMENTS SeeHangul.xcodeproj/project.pbxproj
+
+# 2. Does the built app actually carry the entitlement?
+codesign -d --entitlements :- \
+  ~/Library/Developer/Xcode/DerivedData/SeeHangul-*/Build/Products/Debug-iphonesimulator/SeeHangul.app \
+  | grep applesignin
+```
+
+If the first prints `0`, the capability is not on the target: reopen the
+project, select **TARGETS → SeeHangul** — not the project row, not the test
+targets — and add it there. If the first passes and the second prints nothing,
+rebuild and delete the old app from the device before running again.
+
 Apple returns the learner's name **only on the first authorization**. To see the
 first-run behaviour again, revoke the app under
 **Settings → Apple Account → Sign in with Apple**.
@@ -62,7 +86,7 @@ first-run behaviour again, revoke the app under
 | The screen says | What to change |
 | --- | --- |
 | Google sign-in is not configured in this build yet. | `AuthSecrets.plist` is missing, empty, or the key is not `GoogleClientID`. Also raised when the client id is not an iOS client, since no redirect can be derived from it. |
-| This build is missing the Sign in with Apple capability. | The capability is not on the target, or the device is not signed into an Apple ID. |
+| Sign in with Apple is unavailable in this build… | The build carries no `applesignin` entitlement, or the device is not signed into an Apple Account. Apple reports both as `ASAuthorizationError.unknown`. Run the two checks below. |
 | Google's reply was issued for another app. | The client id in the plist is not the one that started the flow. |
 | Google's reply came from somewhere else. | The `iss` claim is not Google. Treat as a failed sign-in, not a config slip. |
 | Google's reply did not match this request. | State or nonce mismatch — a stale callback, or a response that is not ours. |
