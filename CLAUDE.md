@@ -5,6 +5,7 @@ Guidance for AI agents working in this repo. Read [README.md](README.md) first f
 ## Non-negotiables
 
 - Follow `docs/workflow.md` — branch naming, commit format, pre-commit checks. No exceptions.
+- **One branch, one purpose.** Before touching a file, check the request against the branch you are on. If the new work is not what the branch is for, cut a fresh branch from the base branch immediately — do not append it to the branch in flight. See [docs/workflow.md](docs/workflow.md#21-a-new-request-that-does-not-fit-the-branch).
 - `Design/handoff/styles.css` is the source of truth for design tokens. `Theme.swift` mirrors it; if the two disagree, the CSS wins.
 - The `.dc.html` files in the handoff bundle are **design references, not code to port**. Rebuild screens natively in SwiftUI using the idiom that fits (`Capsule()`, not a 999pt corner radius). Build from turn 4, turn 3 and turn 2 (`4a`, `3a`, `3b`, `2a`); `2a` is the live prototype and holds all thirteen screens, `4a` records the navigation rules. Ignore turn 1.
 

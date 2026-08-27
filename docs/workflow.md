@@ -24,6 +24,28 @@ Create one branch for one piece of work. Use lowercase words separated by hyphen
 
 Avoid vague branch names such as `test`, `updates`, `new-feature`, or a personal name.
 
+### 2.1 A new request that does not fit the branch
+
+Work arrives mid-branch. Before writing anything, compare the request to the branch's purpose.
+
+If it does not fit, branch first — immediately, before the first edit:
+
+```bash
+git stash --include-untracked        # only if the branch has work in flight
+git switch <base-branch>
+git pull
+git switch -c <type>/<short-description>
+git stash pop                        # only if you stashed
+```
+
+A request does not fit when it changes a different feature, fixes an unrelated bug, refactors code the
+branch never touches, or updates docs or tooling the branch has nothing to do with. It does fit when it
+corrects, tests, or documents the change the branch already carries.
+
+Never widen a branch to hold work it was not opened for. A branch whose diff spans two purposes cannot be
+reviewed, cannot be reverted cleanly, and fails the final checklist item "the diff contains only changes
+related to this branch".
+
 ## 3. Keep the change small and intentional
 
 - Work only on the purpose of the current branch.
