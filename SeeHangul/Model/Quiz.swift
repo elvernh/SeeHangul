@@ -11,6 +11,9 @@ import Foundation
 /// One answered question, on its way to `AppState` to move mastery.
 struct QuizAnswer: Equatable {
     var word: Word
+    /// Which kind of question this was — `QuizQuestion.Kind.key`. Carried as a
+    /// string so the store can record it without knowing what a question is.
+    var kindKey: String
     var wasCorrect: Bool
 }
 
@@ -27,6 +30,15 @@ struct QuizQuestion: Identifiable {
         /// `tokens` is the sentence in the right order; `bank` is what the
         /// learner taps from, shuffled and padded with tokens that do not belong.
         case build(tokens: [String], bank: [String])
+
+        /// The name the store files an answer under. Free-form on purpose: a
+        /// new question type names itself here and the schema does not move.
+        var key: String {
+            switch self {
+            case .choice: return "choice"
+            case .build: return "build"
+            }
+        }
     }
 
     var isBuild: Bool {

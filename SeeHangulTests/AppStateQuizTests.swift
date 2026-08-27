@@ -82,8 +82,8 @@ struct AppStateQuizTests {
         let book = saved.first { $0.hangul == "책" }!
 
         state.finish(SessionResult(correct: 1, total: 2, sticker: nil),
-                     answers: [QuizAnswer(word: cup, wasCorrect: true),
-                               QuizAnswer(word: book, wasCorrect: false)])
+                     answers: [QuizAnswer(word: cup, kindKey: "choice", wasCorrect: true),
+                               QuizAnswer(word: book, kindKey: "choice", wasCorrect: false)])
 
         #expect(state.savedWords.first { $0.hangul == "컵" }?.masteryLevel == 1)
         // Already at zero, so a miss cannot push it below.
@@ -97,7 +97,7 @@ struct AppStateQuizTests {
 
         for _ in 0..<5 {
             state.finish(SessionResult(correct: 1, total: 1, sticker: nil),
-                         answers: [QuizAnswer(word: cup, wasCorrect: true)])
+                         answers: [QuizAnswer(word: cup, kindKey: "choice", wasCorrect: true)])
         }
         #expect(state.savedWords[0].masteryLevel == Word.maxMastery)
     }
@@ -108,8 +108,8 @@ struct AppStateQuizTests {
         let cup = state.savedWords[0]
 
         state.finish(SessionResult(correct: 1, total: 2, sticker: nil),
-                     answers: [QuizAnswer(word: cup, wasCorrect: true),
-                               QuizAnswer(word: cup, wasCorrect: false)])
+                     answers: [QuizAnswer(word: cup, kindKey: "choice", wasCorrect: true),
+                               QuizAnswer(word: cup, kindKey: "choice", wasCorrect: false)])
 
         #expect(state.answered == 2)
         #expect(state.correctAnswers == 1)
@@ -123,7 +123,7 @@ struct AppStateQuizTests {
         let xpBefore = state.xp
 
         state.finish(SessionResult(correct: 0, total: 1, sticker: nil),
-                     answers: [QuizAnswer(word: cup, wasCorrect: false)])
+                     answers: [QuizAnswer(word: cup, kindKey: "choice", wasCorrect: false)])
 
         #expect(state.answered == 1)
         #expect(state.xp == xpBefore)

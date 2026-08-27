@@ -101,7 +101,9 @@ final class PracticeModel {
     func pick(_ word: Word) {
         guard let current, !current.isBuild, !isAnswered else { return }
         picked = word
-        answers.append(QuizAnswer(word: current.answer, wasCorrect: word.hangul == current.answer.hangul))
+        answers.append(QuizAnswer(word: current.answer,
+                                  kindKey: current.kind.key,
+                                  wasCorrect: word.hangul == current.answer.hangul))
     }
 
     func place(at bankIndex: Int) {
@@ -117,7 +119,9 @@ final class PracticeModel {
     func check() {
         guard canCheck, let current else { return }
         isChecked = true
-        answers.append(QuizAnswer(word: current.answer, wasCorrect: Quiz.isCorrect(placed, for: current)))
+        answers.append(QuizAnswer(word: current.answer,
+                                  kindKey: current.kind.key,
+                                  wasCorrect: Quiz.isCorrect(placed, for: current)))
     }
 
     func advance() {

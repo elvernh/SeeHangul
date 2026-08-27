@@ -50,7 +50,7 @@ struct PracticeModelTests {
 
         #expect(model.wasCorrect)
         #expect(model.correctCount == 1)
-        #expect(model.answers == [QuizAnswer(word: word("컵"), wasCorrect: true)])
+        #expect(model.answers == [QuizAnswer(word: word("컵"), kindKey: "choice", wasCorrect: true)])
     }
 
     @Test func aWrongChoiceNamesTheAnswerInTheFeedback() {
