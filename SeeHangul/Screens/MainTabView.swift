@@ -12,6 +12,9 @@ struct MainTabView: View {
     @Environment(AppState.self) private var album
 
     var onOpenCamera: () -> Void = {}
+    /// A word the scan sheet asked to open, cleared once it has been pushed.
+    /// The album owns the detail screen, so opening one means landing there.
+    @Binding var detailWord: Word?
 
     @State private var selection: AppTab = .home
     /// The album's push stack lives here so the tab bar can step aside for the
@@ -54,6 +57,10 @@ struct MainTabView: View {
         }
         .animation(.easeInOut(duration: 0.2), value: showsTabBar)
         .animation(.easeInOut(duration: 0.2), value: session)
+        .onChange(of: detailWord) { _, word in
+            guard let word else { return }
+            openDetail(word)
+        }
         .fullScreenCover(item: $reward) { rew in
             RewardView(result: rew.result,
                        onSeeAlbum: {
@@ -69,6 +76,15 @@ struct MainTabView: View {
                        })
             .onAppear { album.finish(rew.result, answers: rew.answers) }
         }
+    }
+
+    /// The scan sheet asked for a word's detail screen: land on the album and
+    /// push it, replacing whatever was already on that stack.
+    private func openDetail(_ word: Word) {
+        session = nil
+        selection = .album
+        albumPath = [word]
+        detailWord = nil
     }
 
     /// "Practice this word" leaves the detail screen behind and lands on the
@@ -96,7 +112,7 @@ struct MainTabView: View {
 }
 
 #Preview {
-    MainTabView()
+    MainTabView(detailWord: .constant(nil))
         .environment(AppState())
         .environment(AccountModel())
 }

@@ -14,6 +14,9 @@ struct RootView: View {
     @State private var isRegistering = false
     @State private var isScanning = false
     @State private var isSplashing = LaunchFlags.showsSplash
+    /// A word the scan sheet asked to open. `MainTabView` consumes it — the
+    /// detail screen lives in the album's stack.
+    @State private var detailWord: Word?
 
     var body: some View {
         Group {
@@ -22,7 +25,8 @@ struct RootView: View {
             } else if !account.hasCompletedOnboarding {
                 OnboardingView(onFinish: account.completeOnboarding)
             } else {
-                MainTabView(onOpenCamera: { isScanning = true })
+                MainTabView(onOpenCamera: { isScanning = true },
+                            detailWord: $detailWord)
             }
         }
         .animation(.easeInOut(duration: 0.25), value: account.isSignedIn)
@@ -36,7 +40,7 @@ struct RootView: View {
         }
         .task { await resolveSession() }
         .fullScreenCover(isPresented: $isScanning) {
-            CameraScanView()
+            CameraScanView(onOpenDetail: { detailWord = $0 })
                 .environment(album)
         }
     }

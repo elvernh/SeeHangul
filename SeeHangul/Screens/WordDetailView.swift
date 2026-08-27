@@ -15,7 +15,7 @@ struct WordDetailView: View {
     var onBack: () -> Void = {}
     var onPractice: () -> Void = {}
 
-    private var capture: UIImage? { album.photo(for: word) }
+    private var capture: UIImage? { album.capture(of: word) }
 
     var body: some View {
         ScrollView {

@@ -14,6 +14,11 @@ struct ScanResultSheet: View {
     var word: Word
     var capture: UIImage?
     var onSave: () -> Void
+    /// "Details" leaves the sheet for the word's own screen, per the turn-4
+    /// navigation rules — a different door from dismissing back to the
+    /// viewfinder. It carries the displayed word, which a correction may have
+    /// changed.
+    var onDetails: (Word) -> Void
     var onDismiss: () -> Void
 
     @State private var dragOffset: CGFloat = 0
@@ -23,10 +28,12 @@ struct ScanResultSheet: View {
     init(word: Word,
          capture: UIImage?,
          onSave: @escaping () -> Void,
+         onDetails: @escaping (Word) -> Void,
          onDismiss: @escaping () -> Void) {
         self.word = word
         self.capture = capture
         self.onSave = onSave
+        self.onDetails = onDetails
         self.onDismiss = onDismiss
         _displayedWord = State(initialValue: word)
     }
@@ -208,7 +215,7 @@ struct ScanResultSheet: View {
             .disabled(isAlreadySaved)
             .opacity(isAlreadySaved ? 0.55 : 1)
 
-            Button(action: onDismiss) {
+            Button { onDetails(displayedWord) } label: {
                 Text("Details")
                     .font(AppFont.ui(15, .bold))
                     .foregroundStyle(Color.ink)
@@ -248,6 +255,7 @@ struct ScanResultSheet: View {
     ScanResultSheet(word: WordCatalog.demoWords[0],
                     capture: nil,
                     onSave: {},
+                    onDetails: { _ in },
                     onDismiss: {})
         .environment(AppState())
         .background(Color.ink)

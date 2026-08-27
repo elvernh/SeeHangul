@@ -12,6 +12,11 @@ struct CameraScanView: View {
     @Environment(AppState.self) private var album
     @Environment(\.dismiss) private var dismiss
 
+    /// Raised when the sheet's "Details" is tapped. The camera closes behind
+    /// it: the word-detail screen belongs to the album's stack, so there is
+    /// only ever one of it.
+    var onOpenDetail: (Word) -> Void = { _ in }
+
     @State private var camera = CameraSession()
     @State private var scan = ScanFlowModel()
     @State private var live = LiveLabelModel()
@@ -54,6 +59,7 @@ struct CameraScanView: View {
                 ScanResultSheet(word: word,
                                 capture: scan.capture,
                                 onSave: { save(word) },
+                                onDetails: openDetail,
                                 onDismiss: { scan.dismissSheet() })
                     .transition(.opacity)
             }
@@ -369,6 +375,17 @@ struct CameraScanView: View {
         guard didSave else { return }
         SpeechPlayer.shared.speak(word.hangul)
         showToast(.init(text: "\(word.hangul) saved · +\(AppState.saveReward) XP"))
+    }
+
+    // MARK: - Details
+
+    /// Leave the camera for the word's own screen. The capture goes with it so
+    /// the hero shows the learner's photo even before they save the word.
+    private func openDetail(_ word: Word) {
+        album.rememberScan(of: word, capture: scan.capture)
+        scan.dismissSheet()
+        onOpenDetail(word)
+        dismiss()
     }
 
     private func showToast(_ message: ToastMessage) {
