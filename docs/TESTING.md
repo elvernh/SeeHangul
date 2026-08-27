@@ -11,7 +11,9 @@ Two targets: `SeeHangulTests` (unit, Swift Testing) and `SeeHangulUITests` (XCUI
 | `SeeHangulTests` | `QuizTests.swift` | session shape, answer selection, catalog padding, tokenization, word bank, grading |
 | `SeeHangulTests` | `PracticeModelTests.swift` | first tap locks, Check gating, feedback copy, session result |
 | `SeeHangulTests` | `AppStateQuizTests.swift` | mastery clamping, accuracy counters, sticker acknowledgement, legacy snapshot decoding |
-| `SeeHangulUITests` | `ScanFlowUITests.swift` | hold-to-capture saves to the album, early release cancels |
+| `SeeHangulTests` | `ObjectTrackingTests.swift` | a pin needs two sightings, one word gets one pin, eased motion converges, a track outlives a missed pass then expires |
+| `SeeHangulTests` | `PreviewGeometryTests.swift` | aspect-fill cropping both ways, Vision's bottom-left origin flipped, pins nudged apart when they crowd |
+| `SeeHangulUITests` | `ScanFlowUITests.swift` | hold-to-capture saves to the album, early release cancels, tapping a live label opens the word without a hold |
 | `SeeHangulUITests` | `AlbumFlowUITests.swift` | empty album copy, a row opens word detail, back restores the tab bar, "Practice this word" lands on the Practice tab |
 | `SeeHangulUITests` | `RewardFlowUITests.swift` | a real answered session shows the reward, "See your album" lands on the album |
 | `SeeHangulUITests` | `PracticeFlowUITests.swift` | empty-album state, a session answered to the reward, the miss panel |
@@ -69,7 +71,11 @@ Any test that asserts on album contents must pass `-uiTestingResetAlbum`, or it 
 
 ## Camera in tests
 
-The simulator has no camera. `ScanFlowModel` falls back to a demo outcome, which is what makes the scan flow testable at all. Real recognition accuracy can only be judged by hand on a device.
+The simulator has no camera. `ScanFlowModel` falls back to a demo outcome and `LiveLabelModel.startDemo()` drifts stand-in pins, which is what makes both the scan flow and the live-label overlay testable at all. Real recognition accuracy — how often saliency finds the right box and the classifier names it — can only be judged by hand on a device.
+
+That split is deliberate: everything that does not need a camera is a unit test (`ObjectTrackingTests`, `PreviewGeometryTests`), because tracking and coordinate maths are where the bugs actually are, and neither needs Vision to run.
+
+Two consequences for the UI tests. The live labels are demo words, so `ScanFlowUITests` asserts on `컵, Cup` rather than on whatever is really in frame. And the centre hint stands down while any pin is up, so "the flow is back to idle" is asserted by the pins returning, not by `HOLD THE SHUTTER ON ANY OBJECT` reappearing.
 
 ## Screenshots
 

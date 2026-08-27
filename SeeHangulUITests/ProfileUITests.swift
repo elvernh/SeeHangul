@@ -59,6 +59,64 @@ final class ProfileUITests: XCTestCase {
                        "Turning the setting off should hide the romanization line")
     }
 
+
+    func testEditingTheProfileChangesTheAvatarAndSticks() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestingSkipOnboarding", "-uiTestingResetAlbum", "-uiTestingResetAccount"]
+        app.launch()
+
+        app.buttons["Me"].tap()
+
+        let edit = app.buttons["Edit profile"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 8))
+        edit.tap()
+
+        let curious = app.buttons["Curious face"]
+        XCTAssertTrue(curious.waitForExistence(timeout: 5), "The face picker should be on the sheet")
+        curious.tap()
+        app.buttons["Save"].tap()
+
+        XCTAssertTrue(avatar(in: app).waitForExistence(timeout: 5))
+        XCTAssertTrue(avatar(in: app).label.contains("Curious"),
+                      "The chosen face should be on the profile, not \(avatar(in: app).label)")
+
+        // The avatar is stored, not session state.
+        app.terminate()
+        app.launchArguments = ["-uiTestingSkipOnboarding"]
+        app.launch()
+        app.buttons["Me"].tap()
+        XCTAssertTrue(avatar(in: app).waitForExistence(timeout: 8))
+        XCTAssertTrue(avatar(in: app).label.contains("Curious"),
+                      "The face should survive a relaunch, not \(avatar(in: app).label)")
+    }
+
+    /// The sheet's Cancel throws the edit away.
+    func testCancellingTheEditorKeepsTheOldAvatar() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTestingSkipOnboarding", "-uiTestingResetAlbum", "-uiTestingResetAccount"]
+        app.launch()
+
+        app.buttons["Me"].tap()
+        XCTAssertTrue(avatar(in: app).waitForExistence(timeout: 8))
+        let before = avatar(in: app).label
+
+        app.buttons["Edit profile"].tap()
+        // Any face the avatar is not already wearing will do.
+        let other = before.contains("Sleepy") ? "Oops face" : "Sleepy face"
+        let face = app.buttons[other]
+        XCTAssertTrue(face.waitForExistence(timeout: 5))
+        face.tap()
+        app.buttons["Cancel"].tap()
+
+        XCTAssertTrue(avatar(in: app).waitForExistence(timeout: 5))
+        XCTAssertEqual(avatar(in: app).label, before, "Cancelling should leave the avatar alone")
+    }
+
+    /// The hero avatar speaks its own face, so the label is the assertion.
+    private func avatar(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "Profile avatar").firstMatch
+    }
+
     /// The romanization sits inside the word card, which may speak as one
     /// element, so match on the text rather than on an exact label.
     private func romanization(in app: XCUIApplication) -> XCUIElement {

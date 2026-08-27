@@ -14,6 +14,12 @@ enum LaunchFlags {
     static var startsAtOnboarding: Bool { has("-uiTestingStartAtOnboarding") }
     static var slowsMascotMoment: Bool { has("-uiTestingSlowMascotMoment") }
 
+    /// The splash is a launch flourish, not a screen a test ever needs to sit
+    /// through — every UI test run skips it.
+    static var showsSplash: Bool {
+        !ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("-uiTesting") }
+    }
+
     /// The two skip flags collapse into the one thing `AccountModel` needs.
     static var accountStart: AccountModel.Start {
         if skipsOnboarding { .home }

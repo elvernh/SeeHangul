@@ -15,7 +15,7 @@ struct WordDetailView: View {
     var onBack: () -> Void = {}
     var onPractice: () -> Void = {}
 
-    private var capture: UIImage? { album.photo(for: word) }
+    private var capture: UIImage? { album.capture(of: word) }
 
     var body: some View {
         ScrollView {
@@ -28,7 +28,7 @@ struct WordDetailView: View {
 
                 section("In a sentence") { sentenceCard }
 
-                section("Letter by letter") { jamoRow }
+                section("Letter by letter") { breakdown }
 
                 practiceButton
                     .padding(.horizontal, 24)
@@ -79,6 +79,7 @@ struct WordDetailView: View {
                 .foregroundStyle(Color.ink)
                 .frame(width: 38, height: 38)
                 .background(Color.bg.opacity(0.85), in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Back to your album")
@@ -132,6 +133,7 @@ struct WordDetailView: View {
                 .offset(x: 2)
                 .frame(width: 52, height: 52)
                 .background(Color.sage, in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Hear \(word.gloss) in Korean")
@@ -185,26 +187,61 @@ struct WordDetailView: View {
         .background(Color.neutral100, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
-    /// Derived from the syllables, never authored — see `Hangul`.
-    private var jamoRow: some View {
-        HStack(spacing: 10) {
-            ForEach(word.jamo) { jamo in
-                VStack(spacing: 6) {
-                    Text(jamo.glyph)
-                        .font(AppFont.hangul(26))
-                        .foregroundStyle(Color.brand)
+    /// Derived from the syllables, never authored — see `Hangul`. One row per
+    /// syllable, so 아침 reads as 아 = ㅇ + ㅏ over 침 = ㅊ + ㅣ + ㅁ rather than
+    /// as one line that runs off the screen.
+    private var breakdown: some View {
+        VStack(spacing: 10) {
+            ForEach(word.syllables) { syllable in
+                HStack(spacing: 10) {
+                    syllableCard(syllable)
 
-                    Text(jamo.sound)
-                        .font(AppFont.ui(10, .semibold))
-                        .foregroundStyle(Color.ink.opacity(0.5))
+                    ForEach(syllable.letters) { letter in
+                        letterCard(letter)
+                    }
+
+                    // Keep the letter columns lined up down the rows: a
+                    // syllable without a final consonant leaves its slot empty.
+                    ForEach(syllable.letters.count ..< Hangul.lettersPerSyllable, id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity)
+                    }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .padding(.horizontal, 10)
-                .background(Color.neutral100, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .accessibilityElement(children: .combine)
             }
         }
+    }
+
+    private func syllableCard(_ syllable: Hangul.Syllable) -> some View {
+        VStack(spacing: 6) {
+            Text(syllable.glyph)
+                .font(AppFont.hangul(26))
+                .foregroundStyle(Color.accent700)
+
+            Text(syllable.sound)
+                .font(AppFont.ui(10, .semibold))
+                .foregroundStyle(Color.accent700.opacity(0.7))
+        }
+        .frame(width: 66)
+        .padding(.vertical, 14)
+        .background(Color.accent200, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(syllable.glyph), \(syllable.sound)")
+    }
+
+    private func letterCard(_ jamo: Jamo) -> some View {
+        VStack(spacing: 6) {
+            Text(jamo.glyph)
+                .font(AppFont.hangul(26))
+                .foregroundStyle(Color.brand)
+
+            Text(jamo.sound)
+                .font(AppFont.ui(10, .semibold))
+                .foregroundStyle(Color.ink.opacity(0.5))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 14)
+        .padding(.horizontal, 10)
+        .background(Color.neutral100, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     private var practiceButton: some View {

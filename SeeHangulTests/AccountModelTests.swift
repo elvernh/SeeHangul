@@ -132,4 +132,48 @@ struct AccountModelTests {
 
         #expect(account.joinedAt <= Date.now)
     }
+    // MARK: - Profile
+
+    @Test func startsWithTheDefaultAvatar() {
+        let account = AccountModel(defaults: emptyDefaults())
+        #expect(account.avatar == .default)
+    }
+
+    @Test func editingTheProfileKeepsBothHalves() {
+        let account = AccountModel(defaults: emptyDefaults())
+        let avatar = Avatar(face: .proud, ground: .sand, pinnedSticker: "Kitchen")
+        account.updateProfile(name: " Mira ", avatar: avatar)
+
+        #expect(account.displayName == "Mira")
+        #expect(account.avatar == avatar)
+    }
+
+    /// An empty field is a slip, not a request to become nameless.
+    @Test func anEmptyNameLeavesTheOldOneAlone() {
+        let account = AccountModel(defaults: emptyDefaults())
+        account.register(name: "Mira", email: "mira@example.com")
+        account.updateProfile(name: "   ", avatar: Avatar(face: .sleepy))
+
+        #expect(account.displayName == "Mira")
+        #expect(account.avatar.face == .sleepy)
+    }
+
+    @Test func theAvatarSurvivesARelaunch() {
+        let defaults = emptyDefaults()
+        let first = AccountModel(defaults: defaults)
+        first.updateProfile(name: "Mira", avatar: Avatar(face: .excited, ground: .ink, pinnedSticker: "Desk"))
+
+        let second = AccountModel(defaults: defaults)
+        #expect(second.avatar == Avatar(face: .excited, ground: .ink, pinnedSticker: "Desk"))
+    }
+
+    /// Signing out ends the session, not the device's memory of the learner.
+    @Test func signingOutKeepsTheAvatar() {
+        let account = AccountModel(defaults: emptyDefaults())
+        account.updateProfile(name: "Mira", avatar: Avatar(face: .curious))
+        account.signOut()
+
+        #expect(account.avatar.face == .curious)
+    }
+
 }

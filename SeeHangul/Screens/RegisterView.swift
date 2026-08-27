@@ -136,6 +136,7 @@ struct RegisterView: View {
                 .foregroundStyle(Color.ink)
                 .frame(width: 38, height: 38)
                 .background(Color.ink.opacity(0.07), in: Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Back to sign in")

@@ -26,8 +26,12 @@ struct Word: Identifiable, Hashable, Codable {
 
     var id: String { hangul }
 
-    /// Derived, never authored — see `Hangul`.
-    var jamo: [Jamo] { Hangul.leadingJamo(of: hangul) }
+    /// Every letter of the word, in reading order. Derived, never authored —
+    /// see `Hangul`.
+    var jamo: [Jamo] { Hangul.jamo(of: hangul) }
+
+    /// The same letters, grouped by the syllable each one builds.
+    var syllables: [Hangul.Syllable] { Hangul.syllables(of: hangul) }
 
     struct Sentence: Hashable, Codable {
         var korean: String

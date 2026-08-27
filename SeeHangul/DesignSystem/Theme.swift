@@ -94,6 +94,46 @@ extension View {
     }
 }
 
+// MARK: - Sticker case
+
+/// A room's sticker carries the same two colours everywhere it is drawn — the
+/// case on Profile, the badge on the avatar, the chip on the reward screen.
+extension Word.Room {
+    var stickerBackground: Color {
+        switch self {
+        case .kitchen: .brand
+        case .desk: .sage
+        case .home: .ink
+        case .cafe: .accent200
+        case .street: .accent2700
+        case .bathroom: .accent300
+        case .outdoors: .sage400
+        }
+    }
+
+    var stickerForeground: Color {
+        switch self {
+        case .cafe, .bathroom: .accent700
+        case .outdoors: .sage800
+        default: .neutral100
+        }
+    }
+}
+
+// MARK: - Avatar
+
+extension Avatar.Ground {
+    var color: Color {
+        switch self {
+        case .sage: .sage300
+        case .sand: .accent200
+        case .cream: .neutral100
+        case .moss: .accent2700
+        case .ink: .ink
+        }
+    }
+}
+
 // MARK: - Room palette
 
 /// The album row and the word-detail tag row colour a room the same way. Two

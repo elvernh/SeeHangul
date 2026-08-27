@@ -29,10 +29,26 @@ struct HangulTests {
         #expect(Hangul.jamo(of: "안, ok").map(\.glyph) == ["ㅇ", "ㅏ", "ㄴ"])
     }
 
-    @Test func leadingJamoTakesTheFirstThreeLetters() {
-        let letters = Hangul.leadingJamo(of: "사과")
-        #expect(letters.count == 3)
-        #expect(letters.map(\.glyph) == ["ㅅ", "ㅏ", "ㄱ"])
+    @Test func readsEveryLetterOfAMultiSyllableWord() {
+        #expect(Hangul.jamo(of: "아침").map(\.glyph) == ["ㅇ", "ㅏ", "ㅊ", "ㅣ", "ㅁ"])
+    }
+
+    @Test func groupsLettersBySyllable() {
+        let syllables = Hangul.syllables(of: "아침")
+        #expect(syllables.map(\.glyph) == ["아", "침"])
+        #expect(syllables.map { $0.letters.map(\.glyph) } == [["ㅇ", "ㅏ"], ["ㅊ", "ㅣ", "ㅁ"]])
+    }
+
+    @Test func readsASyllableWithoutItsSilentInitial() {
+        #expect(Hangul.syllables(of: "아침").map(\.sound) == ["a", "chim"])
+        #expect(Hangul.syllables(of: "사과").map(\.sound) == ["sa", "gwa"])
+    }
+
+    /// `ForEach` needs one identity per card, and a word repeats its letters.
+    @Test func givesRepeatedLettersDistinctIdentities() {
+        let letters = Hangul.jamo(of: "사람")
+        #expect(letters.map(\.glyph) == ["ㅅ", "ㅏ", "ㄹ", "ㅏ", "ㅁ"])
+        #expect(Set(letters.map(\.id)).count == letters.count)
     }
 
     @Test func acceptsHangulWordsAndSentences() {

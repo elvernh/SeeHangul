@@ -38,7 +38,13 @@ final class ScanFlowModel {
     private(set) var phase: Phase = .idle
     private(set) var word: Word?
     private(set) var capture: UIImage?
+    private(set) var features: [Float]?
     var isShowingSheet = false
+
+    /// The camera screen owns this model as local state. The result sheet is
+    /// built below that state, so this weak reference lets a correction update
+    /// the same flow without changing the screen's existing presentation API.
+    @MainActor private(set) static weak var active: ScanFlowModel?
 
     var isHolding: Bool { phase == .holding || phase == .reading || phase == .consulting }
     var hasCaptured: Bool { phase == .captured }
@@ -61,6 +67,7 @@ final class ScanFlowModel {
 
     init(labeler: ObjectLabeling? = GeminiLabeler()) {
         self.labeler = labeler
+        Self.active = self
     }
 
     // MARK: - The hold gesture
@@ -74,6 +81,28 @@ final class ScanFlowModel {
             guard !Task.isCancelled else { return }
             await self?.completeHold(camera: camera, album: album)
         }
+    }
+
+    /// A pin in the live feed was tapped. The word is already named, so this
+    /// skips the hold and the read entirely — all that is left is a still for
+    /// the album, and the sheet.
+    func present(_ word: Word, camera: CameraSession) {
+        guard phase == .idle || phase == .missed else { return }
+        phase = .reading
+
+        holdTask = Task { [weak self] in
+            let photo = await camera.capturePhoto()
+            guard !Task.isCancelled else { return }
+            self?.reveal(word, photo: photo)
+        }
+    }
+
+    private func reveal(_ word: Word, photo: UIImage?) {
+        self.word = word
+        capture = photo
+        features = nil
+        phase = .captured
+        isShowingSheet = true
     }
 
     /// Releasing before the ring completes cancels the capture.
@@ -101,13 +130,13 @@ final class ScanFlowModel {
         guard !Task.isCancelled else { return }
 
         switch outcome {
-        case .recognised(let word):
-            succeed(with: word, photo: photo)
+        case .recognised(let word, let features):
+            succeed(with: word, features: features, photo: photo)
 
         case .unrecognised(let hints):
             if let photo, let word = await consult(photo: photo, hints: hints) {
                 guard !Task.isCancelled else { return }
-                succeed(with: word, photo: photo)
+                succeed(with: word, features: nil, photo: photo)
             } else {
                 guard !Task.isCancelled else { return }
                 miss()
@@ -124,9 +153,10 @@ final class ScanFlowModel {
         return await labeler.label(imageData: payload, hints: hints)
     }
 
-    private func succeed(with word: Word, photo: UIImage?) {
+    private func succeed(with word: Word, features: [Float]?, photo: UIImage?) {
         self.word = word
         capture = photo
+        self.features = features
         phase = .captured
         sheetTask = Task { [weak self] in
             try? await Task.sleep(for: Self.sheetDelay)
@@ -151,6 +181,12 @@ final class ScanFlowModel {
         reset()
     }
 
+    func correct(to word: Word) {
+        self.word = word
+        guard let features else { return }
+        ExemplarStore.shared.remember(features, as: word)
+    }
+
     func reset() {
         holdTask?.cancel()
         sheetTask?.cancel()
@@ -159,12 +195,13 @@ final class ScanFlowModel {
         phase = .idle
         word = nil
         capture = nil
+        features = nil
     }
 
     private func demoOutcome(album: AppState) -> ObjectRecognizer.Outcome {
         let pool = WordCatalog.demoWords
         let unseen = pool.first { !album.isSaved($0) }
         guard let word = unseen ?? pool.first else { return .unrecognised(hints: []) }
-        return .recognised(word)
+        return .recognised(word, features: nil)
     }
 }

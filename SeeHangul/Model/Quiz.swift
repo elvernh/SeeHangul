@@ -51,25 +51,24 @@ struct QuizQuestion: Identifiable {
 }
 
 enum Quiz {
-    static let questionsPerSession = 3
+    static let questionsPerSession = PracticeLevel.easy.questionCount
     static let choiceCount = 4
     static let bankDistractors = 2
 
-    /// Three questions at most, one per word, least-known first. The last one
-    /// asks the learner to build the sentence — unless the session is a single
-    /// question, or no sentence can be split into more than one token.
+    /// Questions asked up to the level's count, one per word, least-known first.
+    /// Easy and medium levels use choice questions; hard levels use build questions
+    /// when the word's sentence can be split into more than one token.
     static func session(from album: [Word],
+                        level: PracticeLevel = .easy,
                         catalog: [Word] = WordCatalog.allWords,
                         using generator: inout some RandomNumberGenerator) -> [QuizQuestion] {
         guard !album.isEmpty else { return [] }
 
-        let subjects = subjects(in: album, count: min(questionsPerSession, album.count), using: &generator)
+        let subjects = subjects(in: album, count: level.questionCount(forAlbumOf: album.count), using: &generator)
         var questions: [QuizQuestion] = []
 
-        for (index, word) in subjects.enumerated() {
-            let isLast = index == subjects.count - 1 && subjects.count > 1
-            if isLast,
-               let build = buildQuestion(for: word, album: album, catalog: catalog, using: &generator) {
+        for word in subjects {
+            if level.prefersBuild, let build = buildQuestion(for: word, album: album, catalog: catalog, using: &generator) {
                 questions.append(build)
             } else {
                 questions.append(choiceQuestion(for: word, album: album, catalog: catalog, using: &generator))

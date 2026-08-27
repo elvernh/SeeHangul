@@ -14,6 +14,7 @@ struct PrimaryCapsuleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(configuration.isPressed ? pressedFill : fill, in: Capsule())
+            .contentShape(Capsule())
             .accentButtonShadow()
             .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
     }

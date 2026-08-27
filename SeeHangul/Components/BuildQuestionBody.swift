@@ -51,6 +51,7 @@ struct BuildQuestionBody: View {
                             RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .strokeBorder(Color.brand, lineWidth: 2.75)
                         }
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(model.isAnswered)
@@ -76,6 +77,7 @@ struct BuildQuestionBody: View {
                     model.place(at: index)
                 } label: {
                     tile(token)
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(model.isAnswered)

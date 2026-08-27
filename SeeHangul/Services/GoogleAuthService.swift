@@ -30,10 +30,12 @@ final class GoogleAuthService: NSObject {
 
         let pkce = PKCE()
         let state = PKCE.makeVerifier(byteCount: 16)
+        let nonce = PKCE.makeVerifier(byteCount: 16)
         let url = GoogleOAuth.authorizationURL(clientID: clientID,
                                                redirectURI: redirectURI,
                                                pkce: pkce,
-                                               state: state)
+                                               state: state,
+                                               nonce: nonce)
 
         let callback = try await authorize(url: url, callbackScheme: scheme)
         let code = try GoogleOAuth.authorizationCode(from: callback, state: state)
@@ -41,7 +43,8 @@ final class GoogleAuthService: NSObject {
         return try await exchange(code: code,
                                   clientID: clientID,
                                   redirectURI: redirectURI,
-                                  verifier: pkce.verifier)
+                                  verifier: pkce.verifier,
+                                  nonce: nonce)
     }
 
     private func authorize(url: URL, callbackScheme: String) async throws -> URL {
@@ -74,7 +77,8 @@ final class GoogleAuthService: NSObject {
     private func exchange(code: String,
                           clientID: String,
                           redirectURI: String,
-                          verifier: String) async throws -> SocialCredential {
+                          verifier: String,
+                          nonce: String) async throws -> SocialCredential {
         let request = GoogleOAuth.tokenRequest(code: code,
                                                clientID: clientID,
                                                redirectURI: redirectURI,
@@ -87,7 +91,9 @@ final class GoogleAuthService: NSObject {
         guard let token = try? JSONDecoder().decode(GoogleOAuth.TokenResponse.self, from: data) else {
             throw AuthError.provider("Google's reply could not be read.")
         }
-        return try GoogleOAuth.credential(fromIDToken: token.idToken)
+        return try GoogleOAuth.credential(fromIDToken: token.idToken,
+                                          clientID: clientID,
+                                          nonce: nonce)
     }
 }
 

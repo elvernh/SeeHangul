@@ -2,8 +2,9 @@
 //  ProfileView.swift
 //  SeeHangul
 //
-//  Screen 9 — what the learner has built up, and the three settings that
-//  follow them around the app.
+//  Screen 9 — who the learner is, what they have built up, and the settings
+//  that follow them around the app. XP is a running total, not a ladder: there
+//  is no level to reach, only a number that keeps going up.
 //
 
 import SwiftUI
@@ -12,17 +13,22 @@ struct ProfileView: View {
     @Environment(AppState.self) private var album
     @Environment(AccountModel.self) private var account
 
+    @State private var isEditing = false
+
     var body: some View {
         @Bindable var album = album
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                header
+                identity
 
-                statGrid
+                xpBanner
                     .padding(.top, 22)
 
-                section("Stickers") { stickerRow }
+                statGrid
+                    .padding(.top, 12)
+
+                section("Sticker case", trailing: stickerTally) { stickerCase }
 
                 section("Settings") { settings($album) }
 
@@ -34,31 +40,101 @@ struct ProfileView: View {
         .safeAreaPadding(.top, 24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.bg.ignoresSafeArea())
+        .sheet(isPresented: $isEditing) {
+            EditProfileView(stickers: stickers,
+                            initialName: name,
+                            initialAvatar: account.avatar,
+                            onSave: { name, avatar in
+                                account.updateProfile(name: name, avatar: avatar)
+                                isEditing = false
+                            },
+                            onCancel: { isEditing = false })
+        }
     }
 
-    // MARK: - Header
+    private var name: String {
+        account.displayName.isEmpty ? "Learner" : account.displayName
+    }
 
-    private var header: some View {
-        HStack(spacing: 16) {
-            StripePattern(colors: [.neutral300, .neutral400], stripeWidth: 8)
-                .frame(width: 76, height: 76)
-                .clipShape(Circle())
-                .accessibilityHidden(true)
+    private var stickers: [EarnedSticker] { StickerCase.earned(in: album.savedWords) }
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text(account.displayName.isEmpty ? "Learner" : account.displayName)
+    // MARK: - Identity
+
+    /// The avatar leads: it is the one thing on this screen the learner made.
+    private var identity: some View {
+        VStack(spacing: 14) {
+            AvatarView(avatar: account.avatar,
+                       sticker: account.avatar.worn(from: stickers),
+                       size: 112,
+                       isAnimated: true)
+                .accessibilityIdentifier("Profile avatar")
+
+            VStack(spacing: 5) {
+                Text(name)
                     .font(AppFont.display(26))
                     .foregroundStyle(Color.ink)
 
-                Text("Level \(album.level) · learning since \(joinedMonth)")
+                Text("Learning since \(joinedMonth)")
                     .font(AppFont.ui(13, .medium))
                     .foregroundStyle(Color.ink.opacity(0.52))
             }
+
+            Button {
+                isEditing = true
+            } label: {
+                Text("Edit profile")
+                    .font(AppFont.ui(14, .bold))
+                    .foregroundStyle(Color.ink)
+                    .padding(.horizontal, 26)
+                    .padding(.vertical, 13)
+            }
+            .buttonStyle(.neutralCapsule)
+            .accessibilityIdentifier("Edit profile")
         }
+        .frame(maxWidth: .infinity)
     }
 
     private var joinedMonth: String {
         account.joinedAt.formatted(.dateTime.month(.wide))
+    }
+
+    // MARK: - XP
+
+    /// The running total, in the sage voice. No ceiling, no next level — the
+    /// only thing under it is what earned the last of it.
+    private var xpBanner: some View {
+        HStack(alignment: .center, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(album.xp)")
+                    .font(AppFont.display(40))
+                    .foregroundStyle(Color.bg)
+                    .contentTransition(.numericText())
+
+                Text("total XP")
+                    .font(AppFont.ui(12, .semibold))
+                    .tracking(0.6)
+                    .foregroundStyle(Color.bg.opacity(0.78))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Text(xpHint)
+                .font(AppFont.ui(12, .medium))
+                .lineSpacing(3)
+                .multilineTextAlignment(.trailing)
+                .foregroundStyle(Color.bg.opacity(0.78))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 132, alignment: .trailing)
+        }
+        .padding(22)
+        .background(Color.sage, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(album.xp) total XP")
+    }
+
+    private var xpHint: String {
+        album.xp == 0
+            ? "Scan an object for \(AppState.saveReward) XP."
+            : "\(AppState.saveReward) XP a scan · \(SessionResult.xpPerCorrect) XP a right answer"
     }
 
     // MARK: - Stats
@@ -67,97 +143,101 @@ struct ProfileView: View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
                   spacing: 12) {
             statCard(value: "\(album.streakDays)",
-                     label: "day streak · best \(album.bestStreak)",
-                     background: .neutral100,
-                     valueColor: .ink,
-                     labelColor: Color.ink.opacity(0.5))
+                     label: "day streak · best \(album.bestStreak)")
 
             statCard(value: "\(album.savedWords.count)",
-                     label: "objects named",
-                     background: .neutral100,
-                     valueColor: .ink,
-                     labelColor: Color.ink.opacity(0.5))
+                     label: "objects named")
 
-            statCard(value: "\(album.xp)",
-                     label: "XP · \(xpToNextLevel) to level \(album.level + 1)",
-                     background: .sage,
-                     valueColor: .bg,
-                     labelColor: Color.bg.opacity(0.78))
+            statCard(value: "\(stickers.count)",
+                     label: stickers.count == 1 ? "sticker earned" : "stickers earned")
 
             statCard(value: accuracyLabel,
-                     label: "quiz accuracy",
-                     background: .neutral100,
-                     valueColor: .ink,
-                     labelColor: Color.ink.opacity(0.5))
+                     label: "quiz accuracy")
         }
     }
-
-    private var xpToNextLevel: Int { album.level * 100 - album.xp }
 
     private var accuracyLabel: String {
         guard let accuracy = album.quizAccuracy else { return "—" }
         return "\(Int((accuracy * 100).rounded()))%"
     }
 
-    private func statCard(value: String,
-                          label: String,
-                          background: Color,
-                          valueColor: Color,
-                          labelColor: Color) -> some View {
+    private func statCard(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(value)
                 .font(AppFont.display(30))
-                .foregroundStyle(valueColor)
+                .foregroundStyle(Color.ink)
             Text(label)
                 .font(AppFont.ui(11, .semibold))
                 .lineSpacing(3)
-                .foregroundStyle(labelColor)
+                .foregroundStyle(Color.ink.opacity(0.5))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(background, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .background(Color.neutral100, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: - Stickers
+    // MARK: - Sticker case
 
-    /// One circle per room the learner has filled, then a dashed slot counting
-    /// the rooms still open.
-    private var stickerRow: some View {
-        let earned = AlbumSummary.rooms(in: album.savedWords).filter { room in
-            album.savedWords.filter { $0.room == room }.count >= AlbumSummary.wordsPerSticker
-        }
-        let grounds: [Color] = [.brand, .sage, .ink, .accent200]
-        let remaining = Word.Room.allCases.count - earned.count
+    private var stickerTally: String {
+        "\(stickers.count)/\(Word.Room.allCases.count)"
+    }
 
-        return FlowRow(spacing: 10) {
-            ForEach(Array(earned.enumerated()), id: \.offset) { index, room in
-                let ground = grounds[index % grounds.count]
-                Text(glyph(for: room))
-                    .font(AppFont.hangul(26))
-                    .foregroundStyle(ground == .accent200 ? Color.accent700 : Color.neutral100)
-                    .frame(width: 62, height: 62)
-                    .background(ground, in: Circle())
-                    .accessibilityLabel("\(room.label) sticker")
-            }
-
-            if remaining > 0 {
-                Text("\(remaining) left")
-                    .font(AppFont.ui(11, .semibold))
-                    .foregroundStyle(Color.ink.opacity(0.35))
-                    .frame(width: 62, height: 62)
-                    .background {
-                        Circle().strokeBorder(Color.ink.opacity(0.2),
-                                              style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
-                    }
+    /// Every room has a slot. Earned ones are filled and can be worn; locked
+    /// ones show how far off they are, so the case doubles as a to-do list.
+    private var stickerCase: some View {
+        FlowRow(spacing: 12) {
+            ForEach(StickerCase.slots(in: album.savedWords)) { slot in
+                if let glyph = slot.glyph {
+                    earnedSlot(slot.room, glyph: glyph)
+                } else {
+                    lockedSlot(slot)
+                }
             }
         }
     }
 
-    private func glyph(for room: Word.Room) -> String {
-        let words = album.savedWords.filter { $0.room == room }
-        return words.last.map { String($0.hangul.prefix(1)) } ?? "한"
+    private func earnedSlot(_ room: Word.Room, glyph: String) -> some View {
+        let isWorn = account.avatar.pinnedSticker == room.rawValue
+
+        return VStack(spacing: 7) {
+            Text(glyph)
+                .font(AppFont.hangul(26))
+                .foregroundStyle(room.stickerForeground)
+                .frame(width: 62, height: 62)
+                .background(room.stickerBackground, in: Circle())
+                .overlay {
+                    Circle().strokeBorder(isWorn ? Color.brand : .clear, lineWidth: 2.5)
+                }
+
+            Text(isWorn ? "worn" : room.label)
+                .font(AppFont.ui(10, .semibold))
+                .foregroundStyle(isWorn ? Color.accent700 : Color.ink.opacity(0.5))
+        }
+        .frame(width: 74)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(isWorn ? "\(room.label) sticker, worn on your avatar" : "\(room.label) sticker")
+    }
+
+    private func lockedSlot(_ slot: StickerCase.Slot) -> some View {
+        VStack(spacing: 7) {
+            Text(slot.progress)
+                .font(AppFont.ui(12, .bold))
+                .foregroundStyle(Color.ink.opacity(0.35))
+                .frame(width: 62, height: 62)
+                .background {
+                    Circle().strokeBorder(Color.ink.opacity(0.2),
+                                          style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                }
+
+            Text(slot.room.label)
+                .font(AppFont.ui(10, .semibold))
+                .foregroundStyle(Color.ink.opacity(0.35))
+        }
+        .frame(width: 74)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(slot.room.label) sticker locked, \(slot.progress)")
     }
 
     // MARK: - Settings
@@ -196,6 +276,7 @@ struct ProfileView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(18)
                     .background(Color.neutral100, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             }
             .buttonStyle(.plain)
         }
@@ -226,11 +307,21 @@ struct ProfileView: View {
     // MARK: - Sections
 
     private func section<Content: View>(_ title: String,
+                                        trailing: String? = nil,
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(AppFont.display(20))
-                .foregroundStyle(Color.ink)
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(AppFont.display(20))
+                    .foregroundStyle(Color.ink)
+
+                if let trailing {
+                    Spacer()
+                    Text(trailing)
+                        .font(AppFont.ui(12, .semibold))
+                        .foregroundStyle(Color.ink.opacity(0.45))
+                }
+            }
 
             content()
         }

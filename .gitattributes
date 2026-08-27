@@ -1,0 +1,2 @@
+# MobileCLIP weights — binary, large, never diffed
+SeeHangul/Resources/**/weight.bin filter=lfs diff=lfs merge=lfs -text

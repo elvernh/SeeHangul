@@ -24,6 +24,9 @@ final class AppState {
     private(set) var correctAnswers: Int = 0
     /// `Word.Room` raw values whose sticker has already been celebrated.
     private(set) var acknowledgedStickers: [String] = []
+    /// The scan the learner is still deciding about. Held only so the detail
+    /// screen can show their own photo of a word that is not in the album yet.
+    private(set) var pendingScan: PendingScan?
 
     /// Global, toggled from the camera pill and from Profile. Hides every
     /// romanization line when off.
@@ -45,8 +48,6 @@ final class AppState {
     /// The values onboarding 3 offers.
     static let dailyGoalOptions = [3, 5, 8]
     static let defaultDailyGoal = 5
-
-    var level: Int { xp / 100 + 1 }
 
     /// `nil` until the learner has answered something — the profile shows "—".
     var quizAccuracy: Double? {
@@ -150,6 +151,26 @@ final class AppState {
 
     func photo(for word: Word) -> UIImage? {
         word.photoRef.flatMap(store.readPhoto)
+    }
+
+    /// The learner's own photo of `word`: the saved one, or — for a word they
+    /// have opened from the scan sheet but not saved — the capture behind it.
+    func capture(of word: Word) -> UIImage? {
+        if let photo = photo(for: word) { return photo }
+        guard let pendingScan, pendingScan.word == word.id else { return nil }
+        return pendingScan.capture
+    }
+
+    /// Hand the scan sheet's capture over so the detail screen can show it.
+    /// A capture-less scan clears whatever was held.
+    func rememberScan(of word: Word, capture: UIImage?) {
+        pendingScan = capture.map { PendingScan(word: word.id, capture: $0) }
+    }
+
+    /// One capture, waiting on the learner's decision to save the word.
+    struct PendingScan {
+        var word: Word.ID
+        var capture: UIImage
     }
 
     private func persist() {

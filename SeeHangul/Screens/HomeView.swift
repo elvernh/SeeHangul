@@ -129,7 +129,7 @@ struct HomeView: View {
                      labelColor: Color.bg.opacity(0.8))
 
             statCard(value: "\(album.xp)",
-                     label: "XP · level \(album.level)",
+                     label: "total XP",
                      background: .neutral100,
                      valueColor: .ink,
                      labelColor: Color.ink.opacity(0.5))
@@ -203,6 +203,10 @@ struct HomeView: View {
                 .frame(height: 74)
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                // `scaledToFill` overflows the frame, and a clip shape does not
+                // clip touches: without this the capture swallows taps meant for
+                // whatever it overlaps.
+                .allowsHitTesting(false)
 
             Spacer().frame(height: 8)
 

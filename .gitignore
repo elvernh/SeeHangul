@@ -23,3 +23,9 @@ DerivedData/
 
 # Provider credentials — see Services/AuthConfig.swift
 SeeHangul/Resources/AuthSecrets.plist
+
+# MobileCLIP text encoder — dev-only, used by scripts/embed_vocabulary.py
+Tools/models/
+
+# Local Python env for scripts/embed_vocabulary.py
+Tools/venv/

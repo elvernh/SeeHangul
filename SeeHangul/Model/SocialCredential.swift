@@ -52,7 +52,11 @@ enum AuthError: LocalizedError, Equatable {
         case .notConfigured(let provider):
             "\(provider.label) sign-in is not configured in this build yet."
         case .missingCapability:
-            "This build is missing the Sign in with Apple capability."
+            """
+            Sign in with Apple is unavailable in this build. Check that the \
+            capability is on the SeeHangul target, and that this device is \
+            signed into an Apple Account.
+            """
         case .provider(let message):
             message
         }

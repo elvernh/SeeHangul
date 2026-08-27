@@ -104,6 +104,7 @@ struct AlbumView: View {
                 .padding(.vertical, 9)
                 .background(isSelected ? Color.ink : (room?.tagBackground ?? Color.ink.opacity(0.07)),
                             in: Capsule())
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
@@ -162,6 +163,7 @@ struct AlbumView: View {
         .padding(.trailing, 16)
         .padding(.vertical, 12)
         .background(Color.neutral100, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
     /// The learner's own capture, washed the way the system treats every photo.
@@ -178,6 +180,9 @@ struct AlbumView: View {
         .saturation(0.75)
         .frame(width: 58, height: 58)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        // The fill-scaled capture spills past the frame, and a clip shape does
+        // not clip touches — decorative, so it takes none.
+        .allowsHitTesting(false)
     }
 
     // MARK: - Empty slot
