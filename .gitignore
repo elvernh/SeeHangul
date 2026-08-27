@@ -29,3 +29,7 @@ Tools/models/
 
 # Local Python env for scripts/embed_vocabulary.py
 Tools/venv/
+
+# Agent scratch — codex-swarm and gemini-swarm session state
+.codex-swarm/
+.gemini-swarm/
