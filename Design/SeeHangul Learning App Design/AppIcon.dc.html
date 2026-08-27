@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="stylesheet" href="_ds/organic-ad3c0fae-2220-466e-847d-5e3d1728cf40/styles.css"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&family=Jua&display=swap" rel="stylesheet"></helmet>
+
+<div style="min-height:100%;background:var(--color-neutral-200);padding:56px 64px 80px;font-family:Figtree,system-ui,sans-serif;color:var(--color-text)">
+
+<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:44px">
+<div style="font:400 13px/1 Figtree,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-700)">SeeHangul · iOS</div>
+<h1 style="font-family:Caprasimo,serif;font-size:44px;line-height:1.05;margin:0">App icon</h1>
+<p style="margin:6px 0 0;max-width:52ch;font-size:16px;line-height:1.5;color:var(--color-neutral-700)">Ssiat as a bust — sprout, body, face. No arms, no feet, no text: the shapes stay legible down to 40&nbsp;px.</p>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:56px;align-items:flex-start">
+
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="{{ heroWrap }}">
+  <div style="{{ heroClip }}">
+    <div style="{{ bgStyle }}"></div>
+    <div style="{{ ring }}"></div>
+    <div style="{{ scaler }}">
+      <div style="position:absolute;left:100px;top:44px;width:9px;height:34px;margin-left:-4px;border-radius:999px;background:var(--color-accent-2)"></div>
+      <div style="position:absolute;left:102px;top:30px;width:44px;height:26px;border-radius:999px 999px 999px 5px;background:var(--color-accent-2);transform:rotate(-14deg)"></div>
+      <div style="position:absolute;left:56px;top:44px;width:34px;height:19px;border-radius:999px 5px 999px 999px;background:var(--color-accent-2-400);transform:rotate(16deg)"></div>
+      <div style="position:absolute;left:16px;right:16px;top:70px;bottom:14px;border-radius:48% 48% 44% 44% / 54% 54% 46% 46%;background:linear-gradient(var(--color-accent-500),var(--color-accent-600));box-shadow:inset 0 -14px 22px rgba(143,78,35,.35)">
+        <div style="position:absolute;left:14px;top:52px;width:26px;height:14px;border-radius:999px;background:rgba(143,78,35,.4)"></div>
+        <div style="position:absolute;right:14px;top:52px;width:26px;height:14px;border-radius:999px;background:rgba(143,78,35,.4)"></div>
+        <div style="position:absolute;left:24px;top:20px;width:34px;height:34px;border-radius:999px;background:var(--color-neutral-100)">
+          <div style="position:absolute;left:9px;top:9px;width:17px;height:17px;border-radius:999px;background:var(--color-text)"></div>
+          <div style="position:absolute;left:18px;top:8px;width:7px;height:7px;border-radius:999px;background:var(--color-neutral-100)"></div>
+        </div>
+        <div style="position:absolute;right:24px;top:20px;width:34px;height:34px;border-radius:999px;background:var(--color-neutral-100)">
+          <div style="position:absolute;left:8px;top:9px;width:17px;height:17px;border-radius:999px;background:var(--color-text)"></div>
+          <div style="position:absolute;left:17px;top:8px;width:7px;height:7px;border-radius:999px;background:var(--color-neutral-100)"></div>
+        </div>
+        <div style="position:absolute;left:50%;top:62px;transform:translateX(-50%);width:52px;height:26px;border-bottom:7px solid var(--color-text);border-radius:0 0 999px 999px"></div>
+      </div>
+    </div>
+    <div style="{{ safeStyle }}"></div>
+  </div>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:320px;font-size:13px;color:var(--color-neutral-700)"><span style="white-space:nowrap">1024 × 1024 · App Store</span>
+<button onClick="{{ toggleSafe }}" class="btn btn-ghost" style="padding:6px 14px;font-size:13px;font-family:Figtree,sans-serif;white-space:nowrap;flex:none">{{ safeLabel }}</button>
+</div>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:30px">
+  <div>
+    <div style="font:700 13px/1 Figtree,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700);margin-bottom:18px">Rendered sizes</div>
+    <div style="display:flex;align-items:flex-end;gap:22px">
+      <sc-for list="{{ sizes }}" as="s" hint-placeholder-count="5">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:9px">
+          <dc-import name="AppIconMark" px="{{ s.px }}" variant="{{ variant }}" hint-size="60px,60px"></dc-import>
+          <div style="font-size:11px;white-space:nowrap;color:var(--color-neutral-600)">{{ s.label }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div>
+    <div style="font:700 13px/1 Figtree,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700);margin-bottom:18px">Ground options</div>
+    <div style="display:flex;gap:20px">
+      <sc-for list="{{ variants }}" as="v" hint-placeholder-count="3">
+        <div onClick="{{ v.pick }}" style="{{ v.cardStyle }}">
+          <dc-import name="AppIconMark" px="96" variant="{{ v.id }}" hint-size="96px,96px"></dc-import>
+          <div style="font-size:12px;font-weight:600">{{ v.label }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div>
+    <div style="font:700 13px/1 Figtree,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--color-neutral-700);margin-bottom:18px">On the home screen</div>
+    <div style="display:inline-grid;grid-template-columns:repeat(4,60px);gap:26px 22px;padding:26px 24px;border-radius:28px;background:linear-gradient(160deg,var(--color-accent-2-700),var(--color-neutral-800))">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:7px">
+        <dc-import name="AppIconMark" px="60" variant="{{ variant }}" hint-size="60px,60px"></dc-import>
+        <div style="font-size:10.5px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)">SeeHangul</div>
+      </div>
+      <sc-for list="{{ neighbors }}" as="n" hint-placeholder-count="7">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:7px">
+          <div style="width:60px;height:60px;border-radius:14px;background:rgba(255,255,255,.16)"></div>
+          <div style="font-size:10.5px;color:rgba(255,255,255,.5)">{{ n }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{}">
+class Component extends DCLogic {
+  state = { safe: false, variant: 'cream' };
+  renderVals() {
+    const pick = (id) => () => this.setState({ variant: id });
+    const v = this.state.variant;
+    const grounds = {
+      cream: 'radial-gradient(120% 100% at 50% 12%, var(--color-neutral-100), var(--color-bg) 70%)',
+      sand: 'radial-gradient(120% 100% at 50% 10%, var(--color-neutral-300), var(--color-neutral-400))',
+      sage: 'radial-gradient(120% 100% at 50% 10%, var(--color-accent-2-400), var(--color-accent-2-600))',
+    };
+    return {
+      variant: v,
+      heroWrap: { width: 320, height: 320, filter: 'drop-shadow(0 18px 34px rgba(60,40,24,.28))' },
+      heroClip: { position: 'relative', width: 320, height: 320, borderRadius: 72, overflow: 'hidden' },
+      bgStyle: { position: 'absolute', inset: 0, background: grounds[v] },
+      ring: { position: 'absolute', left: '50%', top: '52%', transform: 'translate(-50%,-50%)', width: 250, height: 250, borderRadius: 999,
+        background: v === 'sage' ? 'rgba(255,255,255,.14)' : 'rgba(122,138,94,.16)' },
+      scaler: { position: 'absolute', left: '50%', top: 26, marginLeft: -104, width: 208, height: 208, transform: 'scale(1.32)', transformOrigin: 'top center' },
+      safeStyle: { position: 'absolute', inset: 30, borderRadius: 48, border: this.state.safe ? '1.5px dashed rgba(32,30,29,.4)' : 'none' },
+      safeLabel: this.state.safe ? 'Hide safe area' : 'Show safe area',
+      toggleSafe: () => this.setState(s => ({ safe: !s.safe })),
+      sizes: [
+        { px: 180, label: '180 · @3x' },
+        { px: 120, label: '120 · @2x' },
+        { px: 87, label: '87 · settings' },
+        { px: 60, label: '60 · spotlight' },
+        { px: 40, label: '40 · notif' },
+      ],
+      variants: ['cream', 'sand', 'sage'].map(id => ({
+        id,
+        label: { cream: 'Cream', sand: 'Sand', sage: 'Sage' }[id],
+        pick: pick(id),
+        cardStyle: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '16px 18px', borderRadius: 20, cursor: 'pointer',
+          background: v === id ? 'var(--color-neutral-100)' : 'transparent',
+          border: v === id ? '2px solid var(--color-accent)' : '2px solid rgba(32,30,29,.1)' },
+      })),
+      neighbors: ['Notes', 'Maps', 'Music', 'Photos', 'Mail', 'Clock', 'Files'],
+    };
+  }
+}
+
+</script>
+</body>
+</html>
