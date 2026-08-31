@@ -136,11 +136,13 @@ struct AccountModelTests {
 
     @Test func startsWithTheDefaultAvatar() {
         let account = AccountModel(defaults: emptyDefaults())
+        account.signIn(email: "mira@example.com")
         #expect(account.avatar == .default)
     }
 
     @Test func editingTheProfileKeepsBothHalves() {
         let account = AccountModel(defaults: emptyDefaults())
+        account.signIn(email: "mira@example.com")
         let avatar = Avatar(face: .proud, ground: .sand, pinnedSticker: "Kitchen")
         account.updateProfile(name: " Mira ", avatar: avatar)
 
@@ -151,6 +153,7 @@ struct AccountModelTests {
     /// An empty field is a slip, not a request to become nameless.
     @Test func anEmptyNameLeavesTheOldOneAlone() {
         let account = AccountModel(defaults: emptyDefaults())
+        account.signIn(email: "mira@example.com")
         account.register(name: "Mira", email: "mira@example.com")
         account.updateProfile(name: "   ", avatar: Avatar(face: .sleepy))
 
@@ -158,9 +161,12 @@ struct AccountModelTests {
         #expect(account.avatar.face == .sleepy)
     }
 
+    /// The avatar belongs to a learner, so there has to be one signed in for it
+    /// to be saved against — and it is theirs when they come back.
     @Test func theAvatarSurvivesARelaunch() {
         let defaults = emptyDefaults()
         let first = AccountModel(defaults: defaults)
+        first.signIn(email: "mira@example.com")
         first.updateProfile(name: "Mira", avatar: Avatar(face: .excited, ground: .ink, pinnedSticker: "Desk"))
 
         let second = AccountModel(defaults: defaults)
@@ -168,11 +174,17 @@ struct AccountModelTests {
     }
 
     /// Signing out ends the session, not the device's memory of the learner.
+    /// Nothing on screen belongs to them once they are out — the sign-in screen
+    /// is all there is — but signing back in finds their Ssiat where they left
+    /// it.
     @Test func signingOutKeepsTheAvatar() {
-        let account = AccountModel(defaults: emptyDefaults())
+        let defaults = emptyDefaults()
+        let account = AccountModel(defaults: defaults)
+        account.signIn(email: "mira@example.com")
         account.updateProfile(name: "Mira", avatar: Avatar(face: .curious))
         account.signOut()
 
+        account.signIn(email: "mira@example.com")
         #expect(account.avatar.face == .curious)
     }
 

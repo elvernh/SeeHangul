@@ -9,20 +9,46 @@ final class ExemplarStore: @unchecked Sendable {
     static let maxExemplarsPerWord = 5
     static let maxTotalExemplars = 250
 
-    static let shared = ExemplarStore(
-        directory: URL.applicationSupportDirectory
-            .appending(path: "SeeHangul", directoryHint: .isDirectory)
-    )
+    private static let currentLock = NSLock()
+    private nonisolated(unsafe) static var currentStore = ExemplarStore(directory: nil)
+
+    /// The signed-in learner's corrections. Recognition runs off the main
+    /// actor, which is why this stays a file store with a lock rather than
+    /// moving into `LearnerStore` alongside the album.
+    static var shared: ExemplarStore {
+        currentLock.lock()
+        defer { currentLock.unlock() }
+        return currentStore
+    }
+
+    /// Sign-in points corrections at the learner's own folder. Before this, one
+    /// file sat in the base directory and every account on the device trained
+    /// the same recogniser — one learner correcting a mug to "컵" taught it to
+    /// the next person to sign in.
+    static func adopt(_ scope: UserScope?) {
+        let store = ExemplarStore(directory: LearnerDirectory.directory(for: scope))
+        currentLock.lock()
+        defer { currentLock.unlock() }
+        currentStore = store
+    }
 
     private let lock = NSLock()
-    private let fileURL: URL
+    /// `nil` when nobody is signed in: reads empty, writes nothing, exactly as
+    /// the album store does.
+    private let fileURL: URL?
     private var storedExemplars: [LearnedExemplar]
 
-    init(directory: URL) {
+    init(directory: URL?) {
+        guard let directory else {
+            fileURL = nil
+            storedExemplars = []
+            return
+        }
         try? FileManager.default.createDirectory(at: directory,
                                                  withIntermediateDirectories: true)
-        fileURL = directory.appending(path: "exemplars.json")
-        storedExemplars = Self.load(from: fileURL)
+        let url = directory.appending(path: "exemplars.json")
+        fileURL = url
+        storedExemplars = Self.load(from: url)
     }
 
     var exemplars: [LearnedExemplar] {
@@ -32,7 +58,7 @@ final class ExemplarStore: @unchecked Sendable {
     }
 
     func remember(_ vector: [Float], as word: Word) {
-        guard let vector = Self.normalized(vector) else { return }
+        guard fileURL != nil, let vector = Self.normalized(vector) else { return }
 
         let exemplar = LearnedExemplar(hangul: word.hangul,
                                        vector: vector,
@@ -59,7 +85,7 @@ final class ExemplarStore: @unchecked Sendable {
     }
 
     private func saveLocked() {
-        guard let data = try? JSONEncoder().encode(storedExemplars) else { return }
+        guard let fileURL, let data = try? JSONEncoder().encode(storedExemplars) else { return }
         try? data.write(to: fileURL, options: .atomic)
     }
 

@@ -5,6 +5,12 @@
 //  Who is signed in and how far through the first run they got. These two
 //  flags decide the launch screen: returning users land on Home.
 //
+//  Two kinds of thing live here, and they are stored differently. The session —
+//  which account this device last used — is device-wide. Everything that is
+//  *about* a learner — their name, their Ssiat, when they joined, whether they
+//  have walked onboarding — hangs off `scope`, so a second account signing in
+//  on the same phone gets their own.
+//
 
 import Foundation
 import Observation
@@ -21,6 +27,10 @@ final class AccountModel {
     /// Apple's user identifier or Google's `sub`, kept so a later sign-in with
     /// the same provider account is recognised as a returning learner.
     private(set) var providerUserID: String = ""
+
+    /// Which learner's things to read. `nil` before anyone has signed in —
+    /// `AppState` shows an empty album then and writes nothing.
+    private(set) var scope: UserScope?
 
     /// Ssiat as the learner dressed it: expression, ground colour and the one
     /// sticker they chose to wear. Edited from Profile, drawn wherever the
@@ -39,53 +49,90 @@ final class AccountModel {
         case stored, home, onboarding
     }
 
+    /// The address a forced start signs in as. UI tests need a scope like any
+    /// other learner — without one there is no album to write into — and it has
+    /// to be the same one every launch so a test can reset, scan, and relaunch.
+    static let testAccountEmail = "mira@example.com"
+
     init(defaults: UserDefaults = .standard,
          start: Start = .stored,
          resettingAccount: Bool = false) {
         self.defaults = defaults
 
-        if resettingAccount {
-            for key in Key.all { defaults.removeObject(forKey: key) }
-        }
-
-        // The avatar belongs to the device, not to a session, so every start
-        // — including the two the UI tests force — reads it back.
-        avatar = Avatar(
-            face: defaults.string(forKey: Key.avatarFace)
-                .flatMap(Avatar.Face.init(rawValue:)) ?? Avatar.default.face,
-            ground: defaults.string(forKey: Key.avatarGround)
-                .flatMap(Avatar.Ground.init(rawValue:)) ?? Avatar.default.ground,
-            pinnedSticker: defaults.string(forKey: Key.avatarSticker)
-        )
+        if resettingAccount { Self.eraseStoredAccount(in: defaults) }
 
         switch start {
         case .stored:
-            break
+            email = defaults.string(forKey: Key.email) ?? ""
+            provider = defaults.string(forKey: Key.provider).flatMap(AuthProvider.init(rawValue:))
+            providerUserID = defaults.string(forKey: Key.providerUserID) ?? ""
+            isSignedIn = defaults.bool(forKey: Key.signedIn)
+            scope = Self.scope(provider: provider, providerUserID: providerUserID, email: email)
+            loadLearner()
+
         case .home:
-            displayName = defaults.string(forKey: Key.name) ?? "Mira"
+            email = defaults.string(forKey: Key.email) ?? Self.testAccountEmail
             isSignedIn = true
+            scope = Self.scope(provider: nil, providerUserID: "", email: email)
+            loadLearner()
+            if displayName.isEmpty { displayName = "Mira" }
             hasCompletedOnboarding = true
-            return
+
         case .onboarding:
-            displayName = defaults.string(forKey: Key.name) ?? "Mira"
+            email = defaults.string(forKey: Key.email) ?? Self.testAccountEmail
             isSignedIn = true
+            scope = Self.scope(provider: nil, providerUserID: "", email: email)
+            loadLearner()
+            if displayName.isEmpty { displayName = "Mira" }
             hasCompletedOnboarding = false
+        }
+    }
+
+    /// A provider account is identified by the provider's own stable id; an
+    /// email account has only the address. `nil` means nobody to read for.
+    static func scope(provider: AuthProvider?,
+                      providerUserID: String,
+                      email: String) -> UserScope? {
+        if let provider, !providerUserID.isEmpty {
+            return .provider(provider, userID: providerUserID)
+        }
+        return .email(email)
+    }
+
+    /// Everything that belongs to whoever `scope` points at.
+    private func loadLearner() {
+        guard let scope else {
+            displayName = ""
+            hasCompletedOnboarding = false
+            avatar = .default
+            joinedAt = .now
             return
         }
 
-        displayName = defaults.string(forKey: Key.name) ?? ""
-        email = defaults.string(forKey: Key.email) ?? ""
-        isSignedIn = defaults.bool(forKey: Key.signedIn)
-        hasCompletedOnboarding = defaults.bool(forKey: Key.onboarded)
-        provider = defaults.string(forKey: Key.provider).flatMap(AuthProvider.init(rawValue:))
-        providerUserID = defaults.string(forKey: Key.providerUserID) ?? ""
+        displayName = defaults.string(forKey: scope.key(Key.name)) ?? ""
+        hasCompletedOnboarding = defaults.bool(forKey: scope.key(Key.onboarded))
+        avatar = Avatar(
+            face: defaults.string(forKey: scope.key(Key.avatarFace))
+                .flatMap(Avatar.Face.init(rawValue:)) ?? Avatar.default.face,
+            ground: defaults.string(forKey: scope.key(Key.avatarGround))
+                .flatMap(Avatar.Ground.init(rawValue:)) ?? Avatar.default.ground,
+            pinnedSticker: defaults.string(forKey: scope.key(Key.avatarSticker))
+        )
 
-        if let stored = defaults.object(forKey: Key.joinedAt) as? Date {
+        if let stored = defaults.object(forKey: scope.key(Key.joinedAt)) as? Date {
             joinedAt = stored
         } else {
             joinedAt = .now
-            defaults.set(joinedAt, forKey: Key.joinedAt)
+            defaults.set(joinedAt, forKey: scope.key(Key.joinedAt))
         }
+    }
+
+    /// Points at a different learner and reads their things in. Called whenever
+    /// the identity behind the session changes.
+    private func adopt(_ newScope: UserScope?) {
+        guard newScope != scope else { return }
+        scope = newScope
+        loadLearner()
     }
 
     /// There is no backend yet: signing in only records who is using the device.
@@ -94,15 +141,23 @@ final class AccountModel {
     /// Signing in means a returning learner, so onboarding is skipped — they
     /// land on Home, as the prototype does.
     func signIn(email: String) {
-        self.email = email.trimmingCharacters(in: .whitespaces)
+        let address = email.trimmingCharacters(in: .whitespaces)
+        self.email = address
+        provider = nil
+        providerUserID = ""
+        adopt(Self.scope(provider: nil, providerUserID: "", email: address))
         isSignedIn = true
         hasCompletedOnboarding = true
         persist()
     }
 
     func register(name: String, email: String) {
+        let address = email.trimmingCharacters(in: .whitespaces)
+        self.email = address
+        provider = nil
+        providerUserID = ""
+        adopt(Self.scope(provider: nil, providerUserID: "", email: address))
         displayName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.email = email.trimmingCharacters(in: .whitespaces)
         isSignedIn = true
         // A fresh account always walks the three onboarding screens.
         hasCompletedOnboarding = false
@@ -112,17 +167,22 @@ final class AccountModel {
     /// Apple and Google land here. The same provider account coming back keeps
     /// its onboarding; a new one walks the three screens like any new learner.
     func signIn(with credential: SocialCredential) {
-        let isReturning = providerUserID == credential.userID && hasCompletedOnboarding
-
         provider = credential.provider
         providerUserID = credential.userID
-        if let name = credential.resolvedName { displayName = name }
         // Apple hides the address behind a relay unless the learner shares it,
         // and returns it only on the first authorization either way.
         if let email = credential.email, !email.isEmpty { self.email = email }
 
+        adopt(Self.scope(provider: credential.provider,
+                         providerUserID: credential.userID,
+                         email: self.email))
+
+        // Whether this account has been here before is now a fact about the
+        // learner's own record, not about whoever signed in last.
+        if let name = credential.resolvedName, displayName.isEmpty || !hasCompletedOnboarding {
+            displayName = name
+        }
         isSignedIn = true
-        hasCompletedOnboarding = isReturning
         persist()
     }
 
@@ -151,27 +211,53 @@ final class AccountModel {
     /// Signing out ends the session, not the device's memory of who was here:
     /// the provider identity and the onboarding flag stay, so the same account
     /// coming back lands on Home.
+    ///
+    /// The scope goes, though. An album on screen with nobody signed in is
+    /// somebody's album shown to whoever picks the phone up next.
     func signOut() {
         isSignedIn = false
-        persist()
+        defaults.set(false, forKey: Key.signedIn)
+        adopt(nil)
     }
 
     private func persist() {
-        defaults.set(displayName, forKey: Key.name)
         defaults.set(email, forKey: Key.email)
         defaults.set(isSignedIn, forKey: Key.signedIn)
-        defaults.set(hasCompletedOnboarding, forKey: Key.onboarded)
         defaults.set(provider?.rawValue, forKey: Key.provider)
         defaults.set(providerUserID, forKey: Key.providerUserID)
-        defaults.set(avatar.face.rawValue, forKey: Key.avatarFace)
-        defaults.set(avatar.ground.rawValue, forKey: Key.avatarGround)
-        defaults.set(avatar.pinnedSticker, forKey: Key.avatarSticker)
+
+        guard let scope else { return }
+        defaults.set(displayName, forKey: scope.key(Key.name))
+        defaults.set(hasCompletedOnboarding, forKey: scope.key(Key.onboarded))
+        defaults.set(joinedAt, forKey: scope.key(Key.joinedAt))
+        defaults.set(avatar.face.rawValue, forKey: scope.key(Key.avatarFace))
+        defaults.set(avatar.ground.rawValue, forKey: scope.key(Key.avatarGround))
+        defaults.set(avatar.pinnedSticker, forKey: scope.key(Key.avatarSticker))
+    }
+
+    /// A reset launch has to clear both halves: the session, and the record of
+    /// whichever learner that session pointed at.
+    private static func eraseStoredAccount(in defaults: UserDefaults) {
+        let stored = scope(provider: defaults.string(forKey: Key.provider).flatMap(AuthProvider.init(rawValue:)),
+                           providerUserID: defaults.string(forKey: Key.providerUserID) ?? "",
+                           email: defaults.string(forKey: Key.email) ?? "")
+        if let stored {
+            Key.perLearner.forEach { defaults.removeObject(forKey: stored.key($0)) }
+        }
+        // The forced-start account is reset too, so a UI test that never signs
+        // in still starts clean.
+        if let test = UserScope.email(testAccountEmail) {
+            Key.perLearner.forEach { defaults.removeObject(forKey: test.key($0)) }
+        }
+        Key.session.forEach(defaults.removeObject(forKey:))
     }
 
     private enum Key {
-        static var all: [String] {
-            [name, email, signedIn, onboarded, provider, providerUserID, joinedAt,
-             avatarFace, avatarGround, avatarSticker]
+        /// Device-wide: which account this phone last used.
+        static var session: [String] { [email, signedIn, provider, providerUserID] }
+        /// Per learner, written under `UserScope.key(_:)`.
+        static var perLearner: [String] {
+            [name, onboarded, joinedAt, avatarFace, avatarGround, avatarSticker]
         }
 
         static let name = "account.displayName"

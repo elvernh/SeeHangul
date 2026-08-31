@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct RootView: View {
+    /// Starts unscoped: until someone is signed in there is no album to read.
     @State private var album = AppState(resettingStore: LaunchFlags.resetsAlbum)
     @State private var account = AccountModel(start: LaunchFlags.accountStart,
                                              resettingAccount: LaunchFlags.resetsAccount)
@@ -39,6 +40,9 @@ struct RootView: View {
             }
         }
         .task { await resolveSession() }
+        // The album follows whoever is signed in. Opening their store is what
+        // creates the database, so this is where a new account gets its file.
+        .onChange(of: account.scope) { _, scope in album.adopt(scope) }
         .fullScreenCover(isPresented: $isScanning) {
             CameraScanView(onOpenDetail: { detailWord = $0 })
                 .environment(album)
@@ -49,6 +53,7 @@ struct RootView: View {
     /// It never blocks: whichever finishes last — the check or the minimum hold —
     /// ends it.
     private func resolveSession() async {
+        album.adopt(account.scope)
         async let verified: Void = account.verifyProviderCredential()
         async let held: Void = holdSplash()
         _ = await (verified, held)

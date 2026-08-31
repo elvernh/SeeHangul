@@ -2,8 +2,13 @@
 //  AppState.swift
 //  SeeHangul
 //
-//  The persisted state the prototype describes. Album membership, the daily
-//  count and XP all move together when a word is saved.
+//  The learner's album in memory, and the read model the screens bind to.
+//  Durability is `LearnerStore`'s job: one SQLite database per learner, with
+//  the counters this file used to store — XP, the streak, the accuracy ratio —
+//  derived there from the rows that produced them.
+//
+//  The album always belongs to `scope`. Signing out empties it; a second
+//  account on this device opens its own.
 //
 
 import Foundation
@@ -17,8 +22,10 @@ final class AppState {
     /// 0–`dailyGoal`: the daily goal ring and the streak's safety.
     private(set) var todayCount: Int = 0
     private(set) var xp: Int = 0
-    var streakDays: Int = 12
-    var bestStreak: Int = 19
+    /// Both are measured from the days the learner actually scanned — see
+    /// `Streak`. Zero until there is a day behind them.
+    var streakDays: Int = 0
+    var bestStreak: Int = 0
     /// Quiz questions answered, ever. The profile reports the ratio.
     private(set) var answered: Int = 0
     private(set) var correctAnswers: Int = 0
@@ -28,21 +35,28 @@ final class AppState {
     /// screen can show their own photo of a word that is not in the album yet.
     private(set) var pendingScan: PendingScan?
 
+    /// Whose album is loaded. `nil` before anyone signs in — the app shows the
+    /// sign-in screen then, and nothing is read or written.
+    private(set) var scope: UserScope?
+
+    /// Whether this learner's database is open. False while unscoped.
+    var isStoreOpen: Bool { store.isOpen }
+
     /// Global, toggled from the camera pill and from Profile. Hides every
     /// romanization line when off.
     var romanizationEnabled: Bool {
-        didSet { defaults.set(romanizationEnabled, forKey: Key.romanization) }
+        didSet { write(romanizationEnabled, Key.romanization) }
     }
 
     /// Objects a day the streak is measured against. Chosen in onboarding 3,
     /// editable from Profile. Only the three designed values are offered.
     var dailyGoal: Int {
-        didSet { defaults.set(dailyGoal, forKey: Key.dailyGoal) }
+        didSet { write(dailyGoal, Key.dailyGoal) }
     }
 
     /// One local reminder at 20:00 when the goal is still short.
     var eveningNudgeEnabled: Bool {
-        didSet { defaults.set(eveningNudgeEnabled, forKey: Key.eveningNudge) }
+        didSet { write(eveningNudgeEnabled, Key.eveningNudge) }
     }
 
     /// The values onboarding 3 offers.
@@ -76,33 +90,78 @@ final class AppState {
     static let saveReward = 5
 
     private let defaults: UserDefaults
-    private let store: ScanStore
+    private var store: LearnerStore
+    private let resetsOnAdopt: Bool
 
     init(defaults: UserDefaults = .standard,
-         store: ScanStore = ScanStore(),
+         scope: UserScope? = nil,
          resettingStore: Bool = false) {
         self.defaults = defaults
-        self.store = store
-        if resettingStore {
+        self.scope = scope
+        self.store = LearnerStore(scope: scope)
+        self.resetsOnAdopt = resettingStore
+        self.romanizationEnabled = true
+        self.dailyGoal = Self.defaultDailyGoal
+        self.eveningNudgeEnabled = true
+        loadCurrentScope()
+    }
+
+    /// Sign-in, sign-out, and one learner replacing another all land here.
+    /// Opening the store is what creates the learner's database, so this is
+    /// where a brand new account gets its file.
+    func adopt(_ scope: UserScope?) {
+        guard scope != self.scope else { return }
+        self.scope = scope
+        self.store = LearnerStore(scope: scope)
+        pendingScan = nil
+        loadCurrentScope()
+    }
+
+    private func loadCurrentScope() {
+        ExemplarStore.adopt(scope)
+
+        if resetsOnAdopt {
             store.reset()
             // The settings live in `defaults`, not in the store, so a reset
             // launch has to clear them too — otherwise a UI test that flips a
             // switch leaves it flipped for every run after it.
-            Key.all.forEach(defaults.removeObject(forKey:))
+            Key.all.forEach { defaults.removeObject(forKey: scopedKey($0)) }
         }
-        self.romanizationEnabled = defaults.object(forKey: Key.romanization) as? Bool ?? true
-        self.dailyGoal = defaults.object(forKey: Key.dailyGoal) as? Int ?? Self.defaultDailyGoal
-        self.eveningNudgeEnabled = defaults.object(forKey: Key.eveningNudge) as? Bool ?? true
 
-        let snapshot = store.load()
-        self.savedWords = snapshot.words
-        self.xp = snapshot.xp
-        self.todayCount = snapshot.isToday ? snapshot.todayCount : 0
-        self.streakDays = max(1, snapshot.streakDays)
-        self.bestStreak = max(snapshot.bestStreak, streakDays)
-        self.answered = snapshot.answered
-        self.correctAnswers = snapshot.correctAnswers
-        self.acknowledgedStickers = snapshot.acknowledgedStickers
+        romanizationEnabled = read(Key.romanization) as? Bool ?? true
+        dailyGoal = read(Key.dailyGoal) as? Int ?? Self.defaultDailyGoal
+        eveningNudgeEnabled = read(Key.eveningNudge) as? Bool ?? true
+
+        adopt(store.load())
+    }
+
+    /// Everything the store derived, into the properties the screens read. The
+    /// goal ring is the only thing clamped: the store keeps the true count of a
+    /// day, and the ring shows at most a full one.
+    private func adopt(_ snapshot: LearnerSnapshot) {
+        savedWords = snapshot.words
+        xp = snapshot.xp
+        todayCount = min(dailyGoal, snapshot.todayCount)
+        streakDays = snapshot.streakDays
+        bestStreak = snapshot.bestStreak
+        answered = snapshot.answered
+        correctAnswers = snapshot.correctAnswers
+        acknowledgedStickers = snapshot.acknowledgedStickers
+    }
+
+    /// Settings are per learner too — one learner turning romanization off does
+    /// not turn it off for the next one to sign in on this device.
+    private func scopedKey(_ name: String) -> String {
+        scope?.key(name) ?? name
+    }
+
+    private func read(_ name: String) -> Any? {
+        defaults.object(forKey: scopedKey(name))
+    }
+
+    private func write(_ value: Any, _ name: String) {
+        guard scope != nil else { return }
+        defaults.set(value, forKey: scopedKey(name))
     }
 
     func isSaved(_ word: Word) -> Bool {
@@ -117,17 +176,23 @@ final class AppState {
 
         var stored = word
         stored.scannedAt = .now
-        stored.photoRef = photo.flatMap { store.writePhoto($0, for: word.hangul) }
+        stored.photoRef = photo.flatMap { store.writePhoto($0) }
+
+        guard store.save(stored, photoRef: stored.photoRef, goal: dailyGoal) else { return false }
 
         savedWords.insert(stored, at: 0)
         todayCount = min(dailyGoal, todayCount + 1)
         xp += Self.saveReward
-        persist()
+
+        // The first scan of a day starts a streak, and the screens read it
+        // straight away — it used to sit at whatever the last launch loaded.
+        let measure = store.streak()
+        streakDays = measure.current
+        bestStreak = measure.best
+
         return true
     }
 
-    /// End of a practice session: XP lands in one go, per the prototype's scoring.
-    /// A session the learner got something right keeps the streak alive.
     /// End of a practice session: XP lands in one go, per the prototype's
     /// scoring, and every answer moves the word it was about. A session with
     /// nothing right still counts its answers — accuracy is not optional.
@@ -142,11 +207,15 @@ final class AppState {
         correctAnswers += answers.filter(\.wasCorrect).count
         xp += session.xpEarned
 
+        store.recordSession(levelKey: session.levelKey,
+                            answers: answers.map(AnswerRecord.init))
+
         if let sticker = session.sticker, !acknowledgedStickers.contains(sticker.room) {
             acknowledgedStickers.append(sticker.room)
+            if let room = Word.Room(rawValue: sticker.room) {
+                store.acknowledgeSticker(room: room, glyph: sticker.glyph)
+            }
         }
-
-        persist()
     }
 
     func photo(for word: Word) -> UIImage? {
@@ -171,18 +240,6 @@ final class AppState {
     struct PendingScan {
         var word: Word.ID
         var capture: UIImage
-    }
-
-    private func persist() {
-        store.save(.init(words: savedWords,
-                         xp: xp,
-                         todayCount: todayCount,
-                         streakDays: streakDays,
-                         bestStreak: bestStreak,
-                         day: Calendar.current.startOfDay(for: .now),
-                         answered: answered,
-                         correctAnswers: correctAnswers,
-                         acknowledgedStickers: acknowledgedStickers))
     }
 
     private enum Key {
