@@ -7,7 +7,7 @@
 </head>
 <body>
 <x-dc>
-<helmet data-dc-atomics><link rel="stylesheet" href="styles.css"><meta name="design_doc_mode" content="canvas"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Caprasimo&family=Figtree:wght@400;500;600;700;800&family=Jua&display=swap" rel="stylesheet"><style>body{margin:0;background:#EFE7DA;font-family:'DM Sans',system-ui,sans-serif}a{color:#E8552F}a:hover{color:#C43F1D}.dv-turn{padding:40px 44px 32px;border-bottom:1px solid rgba(0,0,0,.08);scroll-margin-top:16px}.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 20px}.dv-tid{font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#17161F;color:#fff;border-radius:4px;text-decoration:none}.dv-tname{font:600 13px/1.2 'DM Sans',system-ui,sans-serif;color:#17161F}.dv-opts{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}.dv-opt{flex:none;display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px}.dv-oid{font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:rgba(0,0,0,.08);color:#17161F;border-radius:5px;text-decoration:none}.dv-olabel{display:flex;align-items:baseline;gap:8px;font:400 11px/1.3 'DM Sans',system-ui,sans-serif;color:rgba(0,0,0,.55)}.dv-card{max-width:100%;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}.dv-opt:target .dv-oid{background:#E8552F;color:#fff}.dv-next{margin:22px 0 0;font:12px/1.5 'DM Sans',system-ui,sans-serif;color:rgba(0,0,0,.5)}</style></helmet>
+<helmet data-dc-atomics><link rel="stylesheet" href="_ds/organic-ad3c0fae-2220-466e-847d-5e3d1728cf40/styles.css"><meta name="design_doc_mode" content="canvas"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;900&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Caprasimo&family=Figtree:wght@400;500;600;700;800&family=Jua&display=swap" rel="stylesheet"><style>body{margin:0;background:#EFE7DA;font-family:'DM Sans',system-ui,sans-serif}a{color:#E8552F}a:hover{color:#C43F1D}.dv-turn{padding:40px 44px 32px;border-bottom:1px solid rgba(0,0,0,.08);scroll-margin-top:16px}.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 20px}.dv-tid{font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#17161F;color:#fff;border-radius:4px;text-decoration:none}.dv-tname{font:600 13px/1.2 'DM Sans',system-ui,sans-serif;color:#17161F}.dv-opts{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}.dv-opt{flex:none;display:flex;flex-direction:column;gap:9px;scroll-margin-top:16px}.dv-oid{font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:rgba(0,0,0,.08);color:#17161F;border-radius:5px;text-decoration:none}.dv-olabel{display:flex;align-items:baseline;gap:8px;font:400 11px/1.3 'DM Sans',system-ui,sans-serif;color:rgba(0,0,0,.55)}.dv-card{max-width:100%;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}.dv-opt:target .dv-oid{background:#E8552F;color:#fff}.dv-next{margin:22px 0 0;font:12px/1.5 'DM Sans',system-ui,sans-serif;color:rgba(0,0,0,.5)}</style></helmet>
 
 <section class="dv-turn" id="t4">
 <div class="dv-thd"><a class="dv-tid" href="#t4">4</a><span class="dv-tname">Auth, the three onboarding screens, and a redundancy pass on navigation</span></div>
@@ -638,15 +638,83 @@
 </div>
 </div>
 <div style="padding:22px 24px 30px">
-<div onClick="{{ p2goPractice }}" style="padding:18px;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);text-align:center;font:700 15px/1 Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(143,78,35,.25);cursor:pointer">Practice this word</div>
+<div onClick="{{ p2startQuiz }}" style="padding:18px;border-radius:999px;background:var(--color-accent);color:var(--color-neutral-100);text-align:center;font:700 15px/1 Figtree,system-ui,sans-serif;box-shadow:0 6px 18px rgba(143,78,35,.25);cursor:pointer">Practice this word</div>
 </div>
+</div>
+</sc-if>
+
+<sc-if value="{{ p2isPlan }}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;overflow:auto;background:var(--color-bg)">
+
+<div style="padding:74px 22px 0;display:flex;align-items:flex-end;justify-content:space-between;gap:14px">
+<div>
+<div style="font:400 30px/1.05 Caprasimo,Georgia,serif;color:var(--color-text)">Practice</div>
+<div style="height:7px"></div>
+<div style="font:500 13px/1.3 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.52)">{{ p2planSub }}</div>
+</div>
+<div style="display:flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;background:var(--color-accent-200)">
+<div style="width:9px;height:9px;border-radius:999px;background:var(--color-accent)"></div>
+<span style="font:700 12px/1 Figtree,system-ui,sans-serif;color:var(--color-accent-700)">12</span>
+</div>
+</div>
+
+<div style="padding:20px 22px 0">
+<div style="display:flex;align-items:center;gap:16px;background:var(--color-accent-2);border-radius:28px;padding:18px 20px">
+<div style="{{ p2reviewRing }}">
+<div style="width:58px;height:58px;border-radius:999px;background:var(--color-accent-2);display:flex;align-items:center;justify-content:center;font:400 22px/1 Caprasimo,Georgia,serif;color:var(--color-bg)">{{ p2dueCount }}</div>
+</div>
+<div style="flex:1">
+<div style="font:400 19px/1.15 Caprasimo,Georgia,serif;color:var(--color-bg)">Today's review</div>
+<div style="height:5px"></div>
+<div style="font:400 12.5px/1.4 Figtree,system-ui,sans-serif;color:rgba(245,234,216,.8)">Words you scanned that are fading. About two minutes.</div>
+<div style="height:12px"></div>
+<div onClick="{{ p2startQuiz }}" style="display:inline-block;padding:13px 22px;border-radius:999px;background:var(--color-bg);color:var(--color-accent-2-800);font:700 13px/1 Figtree,system-ui,sans-serif;cursor:pointer">Start review</div>
+</div>
+</div>
+</div>
+
+<div style="padding:26px 22px 0;display:flex;align-items:baseline;justify-content:space-between">
+<div style="font:400 20px/1 Caprasimo,Georgia,serif;color:var(--color-text)">Kitchen set</div>
+<div style="font:700 11px/1 Figtree,system-ui,sans-serif;color:rgba(32,30,29,.45);letter-spacing:.08em">4 OF 7 DONE</div>
+</div>
+
+<div style="padding:16px 22px 0;display:flex;flex-direction:column;align-items:center">
+<sc-for list="{{ p2path }}" as="n" hint-placeholder-count="5">
+<div style="{{ n.row }}">
+<div onClick="{{ n.go }}" style="{{ n.node }}">
+<span style="{{ n.glyphStyle }}">{{ n.glyph }}</span>
+</div>
+<div style="{{ n.capStyle }}">{{ n.cap }}</div>
+</div>
+</sc-for>
+</div>
+
+<div style="padding:24px 22px 0">
+<div style="font:400 20px/1 Caprasimo,Georgia,serif;color:var(--color-text)">Other drills</div>
+<div style="height:12px"></div>
+<div style="display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{ p2drills }}" as="d" hint-placeholder-count="3">
+<div onClick="{{ d.go }}" style="{{ d.style }}">
+<div style="{{ d.iconStyle }}">{{ d.icon }}</div>
+<div style="flex:1">
+<div style="font:700 14px/1.2 Figtree,system-ui,sans-serif">{{ d.title }}</div>
+<div style="height:4px"></div>
+<div style="font:400 12px/1.4 Figtree,system-ui,sans-serif;opacity:.6">{{ d.sub }}</div>
+</div>
+<div style="{{ d.badgeStyle }}">{{ d.badge }}</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div style="height:26px"></div>
 </div>
 </sc-if>
 
 <sc-if value="{{ p2isPractice }}" hint-placeholder-val="{{ false }}">
 <div style="flex:1;display:flex;flex-direction:column;background:var(--color-bg)">
 <div style="padding:74px 22px 0;display:flex;align-items:center;gap:14px">
-<div onClick="{{ p2goHome }}" style="width:34px;height:34px;border-radius:999px;background:rgba(32,30,29,.07);color:var(--color-text);font:600 16px/34px Figtree,sans-serif;text-align:center;cursor:pointer">×</div>
+<div onClick="{{ p2goPractice }}" style="width:34px;height:34px;border-radius:999px;background:rgba(32,30,29,.07);color:var(--color-text);font:600 16px/34px Figtree,sans-serif;text-align:center;cursor:pointer">×</div>
 <div style="flex:1;height:12px;border-radius:999px;background:rgba(32,30,29,.1);overflow:hidden">
 <div style="{{ p2quizBar }}"></div>
 </div>
@@ -1468,15 +1536,64 @@ class Component extends DCLogic {
       color: on ? 'var(--color-accent)' : dark ? 'rgba(245,234,216,.45)' : 'rgba(32,30,29,.35)' });
     const d = s.p2detail || P2_ALL[0];
     const onScan = s.p2s === 'scan';
-    const screens = [['Sign in', 'signin'], ['Register', 'register'], ['Onboard 1', 'onboard'], ['Onboard 2', 'ob2'], ['Onboard 3', 'ob3'], ['Home', 'home'], ['Scan', 'scan'], ['Result card', 'result'], ['Album', 'album'], ['Word detail', 'detail'], ['Practice', 'practice'], ['Results', 'done'], ['Profile', 'me']];
+    const screens = [['Sign in', 'signin'], ['Register', 'register'], ['Onboard 1', 'onboard'], ['Onboard 2', 'ob2'], ['Onboard 3', 'ob3'], ['Home', 'home'], ['Scan', 'scan'], ['Result card', 'result'], ['Album', 'album'], ['Word detail', 'detail'], ['Practice menu', 'plan'], ['Quiz', 'practice'], ['Results', 'done'], ['Profile', 'me']];
 
     return {
       m40: 40, m64: 64, m72: 72, m96: 96, m112: 112, m136: 136, m140: 140, m180: 180, m220: 220, m240: 240,
       p2dark: onScan,
       p2isOnboard: s.p2s === 'onboard', p2isHome: s.p2s === 'home', p2isScan: onScan, p2isAlbum: s.p2s === 'album',
       p2isDetail: s.p2s === 'detail', p2isPractice: s.p2s === 'practice', p2isDone: s.p2s === 'done', p2isMe: s.p2s === 'me',
+      p2isPlan: s.p2s === 'plan',
+      p2planSub: album.length + ' words collected · ' + P2_QUIZ.length + ' due today',
+      p2dueCount: P2_QUIZ.length,
+      p2reviewRing: { width: 72, height: 72, flex: 'none', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: 'conic-gradient(var(--color-bg) 0 42%, rgba(245,234,216,.28) 0 100%)' },
+      p2startQuiz: () => { clearTimeout(this._h); this.setState({ p2s: 'practice', p2qi: 0, p2picked: null, p2right: 0, p2sheet: null, p2toast: null, p2captured: false }); },
+      p2path: [
+        { glyph: '✓', cap: 'Cup', state: 'done', off: -74 },
+        { glyph: '✓', cap: 'Bowl', state: 'done', off: -20 },
+        { glyph: '✓', cap: 'Spoon', state: 'done', off: 44 },
+        { glyph: '컵', cap: 'Review 4', state: 'now', off: 10 },
+        { glyph: '?', cap: 'Fridge', state: 'lock', off: -58 },
+        { glyph: '?', cap: 'Set test', state: 'lock', off: 6 },
+      ].map(n => {
+        const done = n.state === 'done', now = n.state === 'now', lock = n.state === 'lock';
+        const size = now ? 84 : 62;
+        return {
+          cap: n.cap, glyph: n.glyph,
+          go: lock ? (() => {}) : (() => { clearTimeout(this._h); this.setState({ p2s: 'practice', p2qi: 0, p2picked: null, p2right: 0, p2sheet: null, p2toast: null }); }),
+          row: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginLeft: n.off, marginBottom: 16 },
+          node: { width: size, height: size, borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center',
+            cursor: lock ? 'default' : 'pointer',
+            background: done ? 'var(--color-accent-2)' : now ? 'var(--color-accent)' : 'rgba(32,30,29,.07)',
+            boxShadow: now ? '0 8px 20px rgba(143,78,35,.32), inset 0 0 0 5px rgba(245,234,216,.65)'
+              : done ? '0 4px 12px rgba(32,30,29,.1)' : 'none' },
+          glyphStyle: { font: (now ? '400 30px/1 Jua' : '700 24px/1 Figtree') + ', system-ui, sans-serif',
+            color: lock ? 'rgba(32,30,29,.3)' : 'var(--color-neutral-100)' },
+          capStyle: { font: '700 11px/1 Figtree, system-ui, sans-serif',
+            color: lock ? 'rgba(32,30,29,.3)' : now ? 'var(--color-accent-700)' : 'rgba(32,30,29,.5)' },
+        };
+      }),
+      p2drills: [
+        { icon: '듣', title: 'Listen and pick', sub: 'Hear the word, choose the object', badge: '+15 XP', on: true },
+        { icon: '자', title: 'Build the block', sub: 'Assemble syllables from jamo', badge: '+20 XP', on: true },
+        { icon: '★', title: 'Kitchen boss', sub: 'Unlocks at 7 kitchen words', badge: '3 left', on: false },
+      ].map(d => ({
+        icon: d.icon, title: d.title, sub: d.sub, badge: d.badge,
+        go: d.on ? (() => { clearTimeout(this._h); this.setState({ p2s: 'practice', p2qi: 0, p2picked: null, p2right: 0, p2sheet: null, p2toast: null }); }) : (() => {}),
+        style: { display: 'flex', alignItems: 'center', gap: 14, padding: '16px 18px', borderRadius: 26, cursor: d.on ? 'pointer' : 'default',
+          background: d.on ? 'var(--color-neutral-100)' : 'transparent',
+          boxShadow: d.on ? '0 4px 12px rgba(32,30,29,.06)' : 'inset 0 0 0 2px rgba(32,30,29,.08)',
+          color: d.on ? 'var(--color-text)' : 'rgba(32,30,29,.4)' },
+        iconStyle: { width: 46, height: 46, flex: 'none', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          font: '400 20px/1 Jua, sans-serif', background: d.on ? 'var(--color-accent-2-300)' : 'rgba(32,30,29,.06)',
+          color: d.on ? 'var(--color-accent-2-800)' : 'rgba(32,30,29,.35)' },
+        badgeStyle: { flex: 'none', padding: '7px 12px', borderRadius: 999, font: '700 11px/1 Figtree, sans-serif',
+          background: d.on ? 'var(--color-accent-200)' : 'rgba(32,30,29,.06)',
+          color: d.on ? 'var(--color-accent-700)' : 'rgba(32,30,29,.38)' },
+      })),
       p2isSignin: s.p2s === 'signin', p2isRegister: s.p2s === 'register', p2isOb2: s.p2s === 'ob2', p2isOb3: s.p2s === 'ob3',
-      p2showTabs: ['home', 'album', 'me', 'scan'].indexOf(s.p2s) > -1,
+      p2showTabs: ['home', 'album', 'me', 'scan', 'plan'].indexOf(s.p2s) > -1,
       p2goHome: () => this.p2go('home'), p2goScan: () => this.p2go('scan'), p2goAlbum: () => this.p2go('album'),
       p2goMe: () => this.p2go('me'), p2back: () => this.p2go('album'),
       p2goSignin: () => this.p2go('signin'), p2goRegister: () => this.p2go('register'),
@@ -1501,7 +1618,7 @@ class Component extends DCLogic {
       p2nudgeKnob: { width: 24, height: 24, borderRadius: 999, background: 'var(--color-bg)' },
       p2toastStyle: { position: 'absolute', left: 22, right: 22, bottom: onScan ? 220 : 122, background: 'var(--color-accent-2)',
         borderRadius: 22, padding: '15px 18px', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 10px 24px rgba(32,30,29,.18)' },
-      p2goPractice: () => { clearTimeout(this._h); this.setState({ p2s: 'practice', p2qi: 0, p2picked: null, p2right: 0, p2sheet: null, p2toast: null, p2captured: false }); },
+      p2goPractice: () => { clearTimeout(this._h); this.setState({ p2s: 'plan', p2sheet: null, p2toast: null, p2captured: false }); },
       p2toggleRoman: () => this.setState({ p2roman: !s.p2roman }),
       p2xp: s.p2xp, p2toast: s.p2toast,
 
@@ -1568,7 +1685,7 @@ class Component extends DCLogic {
       p2tabBar: { position: onScan ? 'absolute' : 'relative', left: 0, right: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 26px 8px',
         background: onScan ? 'rgba(32,30,29,.82)' : 'var(--color-neutral-100)', backdropFilter: onScan ? 'blur(16px)' : 'none',
         borderTop: onScan ? '1px solid rgba(245,234,216,.12)' : '1px solid rgba(32,30,29,.07)' },
-      p2tabHome: tabS(s.p2s === 'home', onScan), p2tabAlbum: tabS(s.p2s === 'album', onScan), p2tabPractice: tabS(false, onScan), p2tabMe: tabS(s.p2s === 'me', onScan),
+      p2tabHome: tabS(s.p2s === 'home', onScan), p2tabAlbum: tabS(s.p2s === 'album', onScan), p2tabPractice: tabS(s.p2s === 'plan', onScan), p2tabMe: tabS(s.p2s === 'me', onScan),
 
       p2jump: screens.map(([label, key]) => ({
         label,
