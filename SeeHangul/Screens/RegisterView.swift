@@ -47,11 +47,16 @@ struct RegisterView: View {
                         .frame(maxWidth: 280, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Spacer().frame(height: 24)
+                    Spacer().frame(height: 20)
+
+//                    RequiredFieldNote()
+
+                    Spacer().frame(height: 12)
 
                     AuthField(label: "WHAT SHOULD SSIAT CALL YOU?",
                               placeholder: "Mira",
                               text: $name,
+                              isRequired: true,
                               contentType: .givenName,
                               onSubmit: { focus = .email })
                         .focused($focus, equals: .name)
@@ -61,6 +66,7 @@ struct RegisterView: View {
                     AuthField(label: "EMAIL",
                               placeholder: "mira@example.com",
                               text: $email,
+                              isRequired: true,
                               contentType: .username,
                               keyboard: .emailAddress,
                               onSubmit: { focus = .password })
@@ -72,6 +78,7 @@ struct RegisterView: View {
                               placeholder: "8 characters or more",
                               text: $password,
                               isSecure: true,
+                              isRequired: true,
                               // `.password`, not `.newPassword`: the strong-password
                               // suggestion replaces what the learner types.
                               contentType: .password,

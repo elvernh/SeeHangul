@@ -45,11 +45,16 @@ struct SignInView: View {
                         .frame(maxWidth: 270, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Spacer().frame(height: 26)
+                    Spacer().frame(height: 22)
+
+//                    RequiredFieldNote()
+
+                    Spacer().frame(height: 12)
 
                     AuthField(label: "EMAIL",
                               placeholder: "mira@example.com",
                               text: $email,
+                              isRequired: true,
                               contentType: .username,
                               keyboard: .emailAddress,
                               onSubmit: { focus = .password })
@@ -61,6 +66,7 @@ struct SignInView: View {
                               placeholder: "••••••••",
                               text: $password,
                               isSecure: true,
+                              isRequired: true,
                               contentType: .password,
                               submitLabel: .go,
                               onSubmit: submit)
