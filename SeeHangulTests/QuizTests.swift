@@ -36,9 +36,21 @@ struct QuizTests {
              photoRef: photoRef)
     }
 
-    private func session(_ album: [Word], level: PracticeLevel = .easy, seed: UInt64 = 42) -> [QuizQuestion] {
+    /// The default fixture's sentence deliberately does not contain its own
+    /// word, so the sentence kinds decline and fall back. This one says it.
+    private func speaking(_ hangul: String, room: Word.Room = .kitchen) -> Word {
+        word(hangul, room: room, sentence: "\(hangul)이 책상 위에 있어요.")
+    }
+
+    /// The boss only fights in a room the learner has finished, so its tests
+    /// need a full one.
+    private func fullKitchen() -> [Word] {
+        ["컵", "그릇", "접시", "숟가락", "포크"].map { speaking($0) }
+    }
+
+    private func session(_ album: [Word], drill: PracticeDrill = .review, seed: UInt64 = 42) -> [QuizQuestion] {
         var generator = SeededGenerator(seed: seed)
-        return Quiz.session(from: album, level: level, using: &generator)
+        return Quiz.session(from: album, drill: drill, using: &generator)
     }
 
     /// Everything a seeded run should reproduce: the questions in order, and
@@ -56,42 +68,57 @@ struct QuizTests {
 
     // MARK: - Session shape
 
-    @Test func anEmptyAlbumHasNoSessionAtAnyLevel() {
-        for level in PracticeLevel.allCases {
-            #expect(session([], level: level).isEmpty)
+    @Test func anEmptyAlbumHasNoSessionForAnyDrill() {
+        for drill in PracticeDrill.allCases {
+            #expect(session([], drill: drill).isEmpty)
         }
     }
 
-    @Test func aSingleWordMakesASingleChoiceQuestion() {
+    @Test func aSingleWordMakesASingleQuestionToPick() {
         let questions = session([word("컵")])
         #expect(questions.count == 1)
-        #expect(questions[0].isBuild == false)
+        #expect(questions[0].isAssembly == false)
     }
 
-    @Test func aTwoWordAlbumYieldsOnlyChoiceQuestionsOnEasy() {
+    @Test func theReviewOnlyEverAsksTheLearnerToPick() {
         let questions = session([word("컵"), word("책")])
         #expect(questions.count == 2)
-        #expect(questions.allSatisfy { $0.isBuild == false })
+        #expect(questions.filter(\.isAssembly).isEmpty)
     }
 
-    @Test func aFullSessionOnEasyYieldsThreeChoiceQuestions() {
+    @Test func aFullReviewFillsItsQuestionCount() {
         let questions = session([word("컵"), word("책"), word("문"), word("창문")])
-        #expect(questions.count == 3)
-        #expect(questions.allSatisfy { $0.isBuild == false })
+        #expect(questions.count == 4, "four words cannot fill a five-question review")
+        #expect(questions.filter(\.isAssembly).isEmpty, "the review never asks for tiles")
     }
 
-    @Test func hardYieldsBuildQuestionsForMultiTokenSentences() {
-        let questions = session([word("컵"), word("책")], level: .hard)
-        // Hard asks up to 5 questions, our album is 2 words, so min(5, 2) = 2.
-        #expect(questions.count == 2)
-        #expect(questions.allSatisfy { $0.isBuild == true })
+    /// The review opens on a sentence gap — putting the word back inside its
+    /// sentence is the point of the drill.
+    @Test func theReviewLeadsWithASentenceGap() {
+        let questions = session([speaking("컵"), speaking("책"), speaking("문")])
+        #expect(questions.first?.quizKind == .blank)
     }
 
-    @Test func questionCountFollowsTheLevelAndClampsToSmallAlbum() {
+    /// Second in the review's deal is the icon, which every word can answer.
+    @Test func theReviewAsksForTheIconSecond() {
+        let questions = session([speaking("컵"), speaking("책"), speaking("문")])
+        #expect(questions.count >= 2)
+        #expect(questions[1].quizKind == .icon)
+    }
+
+    /// The boss opens on the whole sentence — the hardest thing it asks.
+    @Test func theBossLeadsWithTheSentence() {
+        let questions = session(fullKitchen(), drill: .boss)
+        #expect(questions.count == PracticeDrill.boss.questionCount)
+        #expect(questions.first?.quizKind == .build)
+        #expect(questions.contains { $0.isAssembly })
+    }
+
+    @Test func questionCountFollowsTheDrillAndClampsToASmallAlbum() {
         let album = [word("컵"), word("책"), word("문"), word("창문"), word("가방"), word("의자")]
-        #expect(session(album, level: .easy).count == 3)
-        #expect(session(album, level: .medium).count == 5)
-        #expect(session([word("컵"), word("책")], level: .medium).count == 2)
+        #expect(session(album, drill: .review).count == PracticeDrill.review.questionCount)
+        #expect(session(album, drill: .listen).count == PracticeDrill.listen.questionCount)
+        #expect(session([word("컵"), word("책")], drill: .listen).count == 2)
     }
 
     @Test func everyAnswerIsAWordTheLearnerSaved() {
@@ -142,25 +169,37 @@ struct QuizTests {
         #expect(questions[0].options.count == 4)
     }
 
-    @Test func anAlbumOfOneRoomNamesThatRoomInThePrompt() {
+    @Test func anAlbumOfOneRoomNamesThatRoomInThePrompt() throws {
         let album = [word("컵", room: .cafe), word("책", room: .cafe),
                      word("문", room: .cafe), word("창문", room: .cafe)]
-        let questions = session(album)
-        #expect(questions[0].options.allSatisfy { $0.room == .cafe })
-        #expect(questions[0].prompt == "From your Café set.")
+        // Only the plain choice names the room; the kinds with something to
+        // look at let the picture do the asking.
+        let choice = try #require(session(album).first { $0.quizKind == .choice })
+        #expect(choice.options.allSatisfy { $0.room == .cafe })
+        #expect(choice.prompt == "From your Café set.")
     }
 
-    @Test func aMixedRoomChoiceFallsBackToNameThisOne() {
+    @Test func aMixedRoomChoiceFallsBackToNameThisOne() throws {
         let album = [word("컵", room: .cafe), word("책", room: .desk),
                      word("문", room: .street), word("창문", room: .bathroom)]
-        let questions = session(album)
-        #expect(questions[0].options.contains { $0.room != questions[0].answer.room })
-        #expect(questions[0].prompt == "Name this one.")
+        let choice = try #require(session(album).first { $0.quizKind == .choice })
+        #expect(choice.options.contains { $0.room != choice.answer.room })
+        #expect(choice.prompt == "Name this one.")
     }
 
-    @Test func aScannedPhotoAsksWhichOneYouScanned() {
-        let questions = session([word("컵", photoRef: "a.jpg")])
-        #expect(questions[0].prompt == "Which one did you scan?")
+    /// Practice no longer shows the learner's own capture — a scan is often a
+    /// dim crop that teaches the photo rather than the word, so the object is
+    /// drawn as an icon instead. A word saved without a capture asks exactly
+    /// the same question as one saved with it.
+    @Test func aQuestionDoesNotDependOnHavingAPhoto() {
+        let withPhoto = session([word("컵", photoRef: "a.jpg")])
+        let without = session([word("컵")])
+
+        #expect(withPhoto[0].quizKind == without[0].quizKind)
+        #expect(withPhoto[0].prompt == without[0].prompt)
+        // Whatever it asks, it is never a question about a picture the learner
+        // may not have.
+        #expect(withPhoto[0].quizKind != .listen || without[0].quizKind != .listen)
     }
 
     // MARK: - Build questions
@@ -169,34 +208,42 @@ struct QuizTests {
         #expect(Quiz.tokens(of: "의자에 앉으세요.") == ["의자에", "앉으세요."])
     }
 
-    @Test func theBuildQuestionAsksForTheSentence() {
-        let questions = session([word("컵"), word("책")], level: .hard)
-        #expect(questions[1].prompt == "Put the sentence together.")
+    @Test func theBuildQuestionAsksForTheSentence() throws {
+        let questions = session(fullKitchen(), drill: .boss)
+        let build = try #require(questions.first { $0.quizKind == .build })
+        #expect(build.prompt == "Put the sentence together.")
     }
 
-    @Test func theBankHoldsEveryCorrectTokenPlusTwoExtras() {
-        let questions = session([word("컵"), word("책")], level: .hard)
-        let build = questions[1]
+    @Test func theBankHoldsEveryCorrectTokenPlusTwoExtras() throws {
+        let questions = session(fullKitchen(), drill: .boss)
+        let build = try #require(questions.first { $0.quizKind == .build })
         for token in build.tokens {
             #expect(build.bank.contains(token))
         }
         #expect(build.bank.count == build.tokens.count + Quiz.bankDistractors)
     }
 
-    @Test func theRightTokensInTheRightOrderAreCorrect() {
-        let questions = session([word("컵"), word("책")], level: .hard)
-        let build = questions[1]
+    @Test func theRightTokensInTheRightOrderAreCorrect() throws {
+        let questions = session(fullKitchen(), drill: .boss)
+        let build = try #require(questions.first { $0.quizKind == .build })
         #expect(Quiz.isCorrect(build.tokens, for: build))
     }
 
-    @Test func theRightTokensInTheWrongOrderAreWrong() {
-        let questions = session([word("컵"), word("책")], level: .hard)
-        let build = questions[1]
+    @Test func theRightTokensInTheWrongOrderAreWrong() throws {
+        let questions = session(fullKitchen(), drill: .boss)
+        let build = try #require(questions.first { $0.quizKind == .build })
         #expect(Quiz.isCorrect(build.tokens.reversed(), for: build) == false)
     }
 
-    @Test func aWordWithAOneTokenSentenceFallsBackToAChoice() {
-        let album = [word("컵", sentence: "컵."), word("책", sentence: "책.")]
-        #expect(session(album, level: .hard).allSatisfy { $0.isBuild == false })
+    /// A sentence of one word has nothing to arrange, so the sentence question
+    /// cannot be built for it. The session stays full by falling back rather
+    /// than coming up short.
+    @Test func aWordWithAOneTokenSentenceFallsBackRatherThanVanishing() {
+        let album = ["컵", "그릇", "접시", "숟가락", "포크"].map { word($0, sentence: "\($0).") }
+        let questions = session(album, drill: .boss)
+
+        #expect(questions.count == PracticeDrill.boss.questionCount)
+        #expect(questions.filter { $0.quizKind == .build }.isEmpty,
+                "a one-word sentence has nothing to arrange")
     }
 }

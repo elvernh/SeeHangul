@@ -27,9 +27,9 @@ final class PracticeFlowUITests: XCTestCase {
 
         app.buttons["Practice"].tap()
         
-        let easyLevel = app.buttons["Easy"]
-        XCTAssertTrue(easyLevel.waitForExistence(timeout: 8), "The level picker should show Easy")
-        easyLevel.tap()
+        let review = app.buttons["Start review"]
+        XCTAssertTrue(review.waitForExistence(timeout: 8), "The practice menu should offer a review")
+        review.tap()
 
         // One saved word means one choice question, and 의자 is the answer.
         let answer = app.buttons.containing(NSPredicate(format: "label CONTAINS '의자'")).firstMatch
@@ -53,9 +53,9 @@ final class PracticeFlowUITests: XCTestCase {
 
         app.buttons["Practice"].tap()
         
-        let easyLevel = app.buttons["Easy"]
-        XCTAssertTrue(easyLevel.waitForExistence(timeout: 8), "The level picker should show Easy")
-        easyLevel.tap()
+        let review = app.buttons["Start review"]
+        XCTAssertTrue(review.waitForExistence(timeout: 8), "The practice menu should offer a review")
+        review.tap()
 
         // Choice rows carry the identifier; any row that is not the scanned
         // word is a miss. The distractors come from the catalog, so which one
@@ -74,33 +74,38 @@ final class PracticeFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Back in tomorrow's review pile"].waitForExistence(timeout: 4))
     }
     
-    func testMediumAndHardAreDisabledForASingleWordAndXReturnsToPicker() throws {
+    /// One scanned word opens the review and nothing else: the drills each want
+    /// more words behind them.
+    func testTheDrillsStayLockedOnASingleWordAndXReturnsToTheMenu() throws {
         let app = launch()
         scanOneObject(in: app)
 
         app.buttons["Practice"].tap()
-        
-        let easy = app.buttons["Easy"]
-        let medium = app.buttons["Medium"]
-        let hard = app.buttons["Hard"]
-        
-        XCTAssertTrue(easy.waitForExistence(timeout: 8))
-        XCTAssertTrue(medium.exists)
-        XCTAssertTrue(hard.exists)
-        
-        XCTAssertTrue(easy.isEnabled)
-        XCTAssertFalse(medium.isEnabled)
-        XCTAssertFalse(hard.isEnabled)
-        
-        easy.tap()
-        
-        // Wait for the session to start
+
+        let review = app.buttons["Start review"]
+        let listen = app.buttons["Listen and pick"]
+        let build = app.buttons["Build the block"]
+        let boss = app.buttons["Room boss"]
+
+        XCTAssertTrue(review.waitForExistence(timeout: 8))
+        XCTAssertTrue(listen.exists)
+        XCTAssertTrue(build.exists)
+        XCTAssertTrue(boss.exists)
+
+        XCTAssertTrue(review.isEnabled)
+        XCTAssertFalse(listen.isEnabled)
+        XCTAssertFalse(build.isEnabled)
+        XCTAssertFalse(boss.isEnabled)
+
+        review.tap()
+
         let answer = app.buttons.containing(NSPredicate(format: "label CONTAINS '의자'")).firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 8))
 
         app.buttons["Leave the quiz"].tap()
 
-        XCTAssertTrue(app.staticTexts["Pick your level"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["Start review"].waitForExistence(timeout: 8),
+                      "Leaving a session lands back on the practice menu")
     }
 
     private func launch() -> XCUIApplication {

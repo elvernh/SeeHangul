@@ -16,6 +16,11 @@ struct SessionResult: Equatable, Identifiable {
     var total: Int
     /// Awarded when the sticker for a room completes, if one did.
     var sticker: Sticker?
+    /// Which level the session was played at, as a string. It rides along so
+    /// practice history can record it without every screen between here and the
+    /// store learning a new parameter — and it stays a string so a revised quiz
+    /// can name levels this build has never heard of.
+    var levelKey: String = PracticeDrill.review.rawValue
 
     /// 10 XP per correct answer, applied at the end of the session.
     static let xpPerCorrect = 10

@@ -49,11 +49,11 @@ final class RewardFlowUITests: XCTestCase {
     private func answerTheSession(in app: XCUIApplication) {
         app.buttons["Practice"].tap()
 
-        // Practice opens on the level picker now; Easy is the only level a
-        // one-word album unlocks.
-        let easy = app.buttons["Easy"]
-        XCTAssertTrue(easy.waitForExistence(timeout: 8))
-        easy.tap()
+        // Practice opens on its menu; the review is the only thing a one-word
+        // album unlocks.
+        let review = app.buttons["Start review"]
+        XCTAssertTrue(review.waitForExistence(timeout: 8))
+        review.tap()
 
         let answer = app.buttons.containing(NSPredicate(format: "label CONTAINS '의자'")).firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 8))

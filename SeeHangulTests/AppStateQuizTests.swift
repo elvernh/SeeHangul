@@ -15,7 +15,9 @@ struct AppStateQuizTests {
     /// nothing leaks between runs.
     private func makeState() -> AppState {
         let defaults = UserDefaults(suiteName: "AppStateQuizTests-\(UUID().uuidString)")!
-        return AppState(defaults: defaults, store: ScanStore(), resettingStore: true)
+        return AppState(defaults: defaults,
+                        scope: .email("\(UUID().uuidString)@example.com"),
+                        resettingStore: true)
     }
 
     private func word(_ hangul: String, room: Word.Room) -> Word {
@@ -53,7 +55,8 @@ struct AppStateQuizTests {
     }
 
     @Test func aSnapshotWrittenBeforeQuizTrackingStillLoads() throws {
-        // The shape ScanStore wrote before this change: no quiz fields at all.
+        // The shape the JSON album wrote before quiz tracking: no quiz fields
+        // at all. The migration still has to read it.
         let legacy = """
         {"words":[],"xp":40,"todayCount":2,"streakDays":12,"bestStreak":19,
          "day":"2001-01-01T00:00:00Z"}
@@ -62,12 +65,24 @@ struct AppStateQuizTests {
 
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        let snapshot = try decoder.decode(ScanStore.Snapshot.self, from: data)
+        let snapshot = try decoder.decode(LegacyAlbum.Snapshot.self, from: data)
 
         #expect(snapshot.xp == 40)
         #expect(snapshot.answered == 0)
         #expect(snapshot.correctAnswers == 0)
         #expect(snapshot.acknowledgedStickers.isEmpty)
+    }
+
+    /// The streak used to sit at whatever the last launch loaded, so a learner
+    /// scanning their first word saw a zero until they quit the app.
+    @Test func theFirstScanOfTheDayStartsTheStreakStraightAway() {
+        let state = makeState()
+        #expect(state.streakDays == 0)
+
+        state.save(word("컵", room: .kitchen), photo: nil)
+
+        #expect(state.streakDays == 1)
+        #expect(state.bestStreak == 1)
     }
 
     // MARK: - Finishing a session

@@ -2,9 +2,13 @@
 //  PracticeView.swift
 //  SeeHangul
 //
-//  Screen 7 — three questions drawn only from words the learner scanned. A
-//  focused flow: no tab bar, one close control, and the session is discarded
-//  if it is left early.
+//  Screen 7 — questions drawn only from words the learner scanned. A focused
+//  flow: no tab bar, one close control, and the session is discarded if it is
+//  left early.
+//
+//  Six kinds of question share this screen. Four end in a row of words to pick
+//  from and differ only in what stands above them — an icon, a sentence with a
+//  gap, a play button, or nothing at all; two hand the learner tiles instead.
 //
 
 import SwiftUI
@@ -12,7 +16,7 @@ import SwiftUI
 struct PracticeView: View {
     @Environment(AppState.self) private var album
 
-    var level: PracticeLevel = .easy
+    var drill: PracticeDrill = .review
     var onClose: () -> Void = {}
     var onFinish: (SessionResult, [QuizAnswer]) -> Void = { _, _ in }
 
@@ -37,7 +41,7 @@ struct PracticeView: View {
         // album is big enough. If one somehow comes back empty, hand the
         // learner straight back rather than showing a blank screen.
         .onAppear {
-            let started = model ?? PracticeModel(album: album.savedWords, level: level)
+            let started = model ?? PracticeModel(album: album.savedWords, drill: drill)
             model = started
             if started.isEmpty { onClose() }
         }
@@ -58,8 +62,8 @@ struct PracticeView: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 26)
 
-                if question.isBuild {
-                    BuildQuestionBody(model: model, question: question)
+                if question.isAssembly {
+                    AssemblyQuestionBody(model: model, question: question)
                 } else {
                     choiceBody(model, question: question)
                 }
@@ -72,6 +76,10 @@ struct PracticeView: View {
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.9), value: model.isAnswered)
+        // A `.listen` question has nothing to read, so it says itself when it
+        // arrives — on the first question and on every one after it.
+        .onAppear { model.speakIfUnprompted() }
+        .onChange(of: model.index) { _, _ in model.speakIfUnprompted() }
     }
 
     private func header(_ model: PracticeModel) -> some View {
@@ -118,20 +126,16 @@ struct PracticeView: View {
 
     private func choiceBody(_ model: PracticeModel, question: QuizQuestion) -> some View {
         VStack(spacing: 0) {
-            if model.showsPhoto {
-                photo(for: question.answer)
-                    .frame(height: 184)
-                    .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-                    // `scaledToFill` overflows the frame and a clip shape does
-                    // not clip touches: the capture used to swallow every tap
-                    // across the top of the screen, close button included.
-                    .allowsHitTesting(false)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 18)
+            // The choices sit at the bottom, per the handoff. What stands above
+            // them is centred in whatever room is left rather than pinned under
+            // the title: a 184pt icon and a two-line sentence card are very
+            // different heights, and pinning left a hole under the short one.
+            Spacer(minLength: 16)
 
-                Spacer(minLength: 12)
-            }
+            prompt(model, question: question)
+                .padding(.horizontal, 24)
+
+            Spacer(minLength: 16)
 
             VStack(spacing: 10) {
                 ForEach(question.options) { option in
@@ -143,17 +147,24 @@ struct PracticeView: View {
         }
     }
 
-    private func photo(for word: Word) -> some View {
-        Group {
-            if let capture = album.photo(for: word) {
-                Image(uiImage: capture)
-                    .resizable()
-                    .scaledToFill()
-            } else {
-                StripePattern(colors: [.neutral300, .neutral400], stripeWidth: 9)
-            }
+    /// What stands above the choices. A plain choice question has nothing —
+    /// the words are the whole question.
+    @ViewBuilder
+    private func prompt(_ model: PracticeModel, question: QuizQuestion) -> some View {
+        switch question.quizKind {
+        case .icon:
+            WordIconTile(word: question.answer)
+
+        case .blank:
+            BlankSentenceCard(masked: question.maskedSentence ?? question.answer.sentence.korean,
+                              translation: question.answer.sentence.english)
+
+        case .listen:
+            ListenPromptButton { model.speak() }
+
+        case .choice, .build, .syllable:
+            EmptyView()
         }
-        .saturation(0.8)
     }
 
     private func choiceRow(_ model: PracticeModel, question: QuizQuestion, option: Word) -> some View {

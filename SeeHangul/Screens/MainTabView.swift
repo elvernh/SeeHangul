@@ -21,7 +21,7 @@ struct MainTabView: View {
     /// word-detail screen, which the handoff lists as a bar-free flow.
     @State private var albumPath: [Word] = []
     @State private var reward: RewardSession?
-    @State private var session: PracticeLevel?
+    @State private var session: PracticeDrill?
 
     /// Practice and Word detail are focused flows: they carry their own exit.
     private var showsTabBar: Bool { albumPath.isEmpty && (selection != .practice || session == nil) }
@@ -36,10 +36,10 @@ struct MainTabView: View {
             case .practice:
                 Group {
                     if let level = session {
-                        PracticeView(level: level, onClose: { session = nil }, onFinish: finish)
+                        PracticeView(drill: level, onClose: { session = nil }, onFinish: finish)
                             .transition(.opacity)
                     } else {
-                        PracticeLevelView(onPick: { session = $0 }, onScan: onOpenCamera)
+                        PracticeMenuView(onPick: { session = $0 }, onScan: onOpenCamera)
                             .transition(.opacity)
                     }
                 }
