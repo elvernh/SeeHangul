@@ -6,9 +6,10 @@
 //  flow: no tab bar, one close control, and the session is discarded if it is
 //  left early.
 //
-//  Six kinds of question share this screen. Four end in a row of words to pick
-//  from and differ only in what stands above them — an icon, a sentence with a
-//  gap, a play button, or nothing at all; two hand the learner tiles instead.
+//  Eight kinds of question share this screen. Four end in a row of words to
+//  pick from and differ only in what stands above them — an icon, a sentence
+//  with a gap, the audio buttons, or Ssiat holding up the meaning; two hand
+//  the learner tiles instead; two hand them a pen.
 //
 
 import SwiftUI
@@ -17,10 +18,20 @@ struct PracticeView: View {
     @Environment(AppState.self) private var album
 
     var drill: PracticeDrill = .review
+    /// Set when the session was raised from one word's node on the room path
+    /// — the session draws from that word's room rather than the whole
+    /// album, so a different node gives a different round. Scoping to the
+    /// room rather than the single word keeps the round-to-round variety a
+    /// plain review has — a lone focus word would else lead off every round.
+    /// `nil` runs the drill over every saved word, as the menu's other entry
+    /// points do.
+    var focusWord: Word? = nil
     var onClose: () -> Void = {}
     var onFinish: (SessionResult, [QuizAnswer]) -> Void = { _, _ in }
 
     @State private var model: PracticeModel?
+    /// Holds the splash-style loader over the session for a beat as it opens.
+    @State private var isPreparing = true
 
     var body: some View {
         // `Color.clear` rather than an empty branch: modifiers on an empty
@@ -29,21 +40,36 @@ struct PracticeView: View {
         // safe-area-ignoring view inside the stack moves the layout out from
         // under the header, and the close button's taps land above it.
         ZStack {
-            if let model, !model.isEmpty {
+            if let model, !model.isEmpty, !isPreparing {
                 session(model)
+                    .transition(.opacity)
             } else {
                 Color.clear
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.bg.ignoresSafeArea())
+        .overlay {
+            if isPreparing {
+                PracticeLoadingView()
+                    .transition(.opacity)
+            }
+        }
         // A session is only ever raised from the level picker, which knows the
         // album is big enough. If one somehow comes back empty, hand the
         // learner straight back rather than showing a blank screen.
         .onAppear {
-            let started = model ?? PracticeModel(album: album.savedWords, drill: drill)
+            let pool = focusWord.map { word in album.savedWords.filter { $0.room == word.room } }
+                ?? album.savedWords
+            let started = model ?? PracticeModel(album: pool, drill: drill)
             model = started
             if started.isEmpty { onClose() }
+        }
+        // The session is built synchronously above; the loader is a deliberate
+        // beat, not a spinner on real work. Let it play, then cross-fade in.
+        .task {
+            try? await Task.sleep(for: PracticeLoadingView.minimumHold)
+            withAnimation(.easeInOut(duration: 0.35)) { isPreparing = false }
         }
     }
 
@@ -60,15 +86,27 @@ struct PracticeView: View {
                     .foregroundStyle(Color.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 24)
-                    .padding(.top, 26)
+                    .padding(.top, 16)
 
                 if question.isAssembly {
                     AssemblyQuestionBody(model: model, question: question)
+                } else if question.quizKind == .write {
+                    WritingQuestionBody(model: model, question: question)
+                } else if question.quizKind == .trace {
+                    TraceQuestionBody(model: model, question: question)
+                } else if question.quizKind == .spell {
+                    SpellQuestionBody(model: model, question: question)
                 } else {
                     choiceBody(model, question: question)
                 }
             }
         }
+        // A choice question fills the screen on its own — the choice rows sit
+        // behind flexible spacers. The drawing kinds don't: their content is a
+        // fixed-height card, so without this the column would only be as tall
+        // as that card and the feedback panel below would dock right under it
+        // instead of at the true bottom of the screen.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .bottom) {
             if model.isAnswered {
                 feedbackPanel(model)
@@ -76,6 +114,15 @@ struct PracticeView: View {
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.9), value: model.isAnswered)
+        // A Duolingo-style beat the moment an answer locks: a soft success tap
+        // when it is right, a sharper one when it is not.
+        .sensoryFeedback(trigger: model.isAnswered) { _, answered in
+            answered ? (model.wasCorrect ? .success : .error) : nil
+        }
+        .onChange(of: model.isAnswered) { _, answered in
+            guard answered else { return }
+            SoundEffectPlayer.shared.play(model.wasCorrect ? .correct : .incorrect)
+        }
         // A `.listen` question has nothing to read, so it says itself when it
         // arrives — on the first question and on every one after it.
         .onAppear { model.speakIfUnprompted() }
@@ -94,12 +141,10 @@ struct PracticeView: View {
                         .frame(width: proxy.size.width * model.progress)
                 }
             }
-            .frame(height: 12)
+            .frame(height: 14)
             .animation(.easeOut(duration: 0.3), value: model.progress)
 
-            Text(model.counterLabel)
-                .font(AppFont.ui(13, .bold))
-                .foregroundStyle(Color.sage)
+            heartsRow(model)
         }
         .padding(.horizontal, 22)
         // Plain padding, not `safeAreaPadding`: on a row nested this deep the
@@ -107,6 +152,21 @@ struct PracticeView: View {
         // close button's taps landed above the pixels. The screens that do use
         // it apply it to their root.
         .padding(.top, 20)
+    }
+
+    /// Lives left this session — a miss costs one, and the session ends early
+    /// at zero. Filled hearts read as `danger`, the only red in the palette.
+    private func heartsRow(_ model: PracticeModel) -> some View {
+        HStack(spacing: 3) {
+            ForEach(0..<PracticeModel.maxHearts, id: \.self) { slot in
+                Image(systemName: slot < model.hearts ? "heart.fill" : "heart")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(slot < model.hearts ? Color.danger : Color.ink.opacity(0.15))
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: model.hearts)
+        .accessibilityElement()
+        .accessibilityLabel("\(model.hearts) of \(PracticeModel.maxHearts) hearts left")
     }
 
     private var closeButton: some View {
@@ -126,10 +186,10 @@ struct PracticeView: View {
 
     private func choiceBody(_ model: PracticeModel, question: QuizQuestion) -> some View {
         VStack(spacing: 0) {
-            // The choices sit at the bottom, per the handoff. What stands above
-            // them is centred in whatever room is left rather than pinned under
-            // the title: a 184pt icon and a two-line sentence card are very
-            // different heights, and pinning left a hole under the short one.
+            // The choices sit at the bottom, per the handoff. Every choice kind
+            // now carries a prompt block — an icon, a sentence card, the audio
+            // buttons, or Ssiat holding up the meaning — centred in the room
+            // above them so the middle of the screen is never empty.
             Spacer(minLength: 16)
 
             prompt(model, question: question)
@@ -147,8 +207,8 @@ struct PracticeView: View {
         }
     }
 
-    /// What stands above the choices. A plain choice question has nothing —
-    /// the words are the whole question.
+    /// What stands above the choices, centred in the space between the question
+    /// and the answers. Every choice kind has one.
     @ViewBuilder
     private func prompt(_ model: PracticeModel, question: QuizQuestion) -> some View {
         switch question.quizKind {
@@ -160,9 +220,18 @@ struct PracticeView: View {
                               translation: question.answer.sentence.english)
 
         case .listen:
-            ListenPromptButton { model.speak() }
+            let sentence = question.answer.sentence.korean
+            let script = sentence.contains(question.answer.hangul) ? sentence : question.answer.hangul
+            ListenPromptButton(replay: { model.speak() },
+                               replaySlowly: { model.speak(slowly: true) },
+                               script: script)
+                .id(question.id)
 
-        case .choice, .build, .syllable:
+        case .choice:
+            NamePromptCard(word: question.answer,
+                           showsRomanization: album.romanizationEnabled)
+
+        case .build, .syllable, .write, .trace, .spell:
             EmptyView()
         }
     }
@@ -215,16 +284,26 @@ struct PracticeView: View {
 
     private func feedbackPanel(_ model: PracticeModel) -> some View {
         let correct = model.wasCorrect
+        let tint = correct ? Color.sage800 : Color.accent700
 
         return VStack(alignment: .leading, spacing: 0) {
-            Text(model.feedbackTitle)
-                .font(AppFont.hangul(22))
-                .foregroundStyle(correct ? Color.sage800 : Color.accent700)
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: correct ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    .font(.system(size: 26))
+                    .foregroundStyle(tint)
+                    .accessibilityHidden(true)
 
-            Text(model.feedbackSubtitle)
-                .font(AppFont.ui(13))
-                .foregroundStyle((correct ? Color.sage800 : Color.accent700).opacity(0.72))
-                .padding(.top, 5)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(model.feedbackTitle)
+                        .font(AppFont.hangul(22))
+                        .foregroundStyle(tint)
+
+                    Text(model.feedbackSubtitle)
+                        .font(AppFont.ui(13))
+                        .foregroundStyle(tint.opacity(0.72))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
 
             Button {
                 advance(model)
@@ -252,6 +331,7 @@ struct PracticeView: View {
     private func advance(_ model: PracticeModel) {
         model.advance()
         if model.isFinished {
+            SoundEffectPlayer.shared.play(.complete)
             onFinish(model.result, model.answers)
         }
     }

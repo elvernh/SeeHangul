@@ -66,7 +66,72 @@ struct PracticeModelTests {
         model.pick(word("컵"))
 
         #expect(model.feedbackTitle == "맞아요!")
-        #expect(model.feedbackSubtitle == "+10 XP · you scanned this one yourself")
+        #expect(model.feedbackSubtitle == "+10 XP")
+    }
+
+    @Test func aWrittenWordIsScoredByHandwritingMatch() {
+        let write = QuizQuestion(answer: word("컵"), prompt: "Write it in Hangul.", kind: .write)
+        let model = PracticeModel(questions: [write])
+
+        model.submitWriting(reading: "컵 ")
+        #expect(model.isAnswered)
+        #expect(model.wasCorrect)
+        #expect(model.answers == [QuizAnswer(word: word("컵"), wasCorrect: true, kindKey: "write")])
+    }
+
+    @Test func aMisreadWrittenWordIsWrongAndNamesTheAnswer() {
+        let write = QuizQuestion(answer: word("컵"), prompt: "Write it in Hangul.", kind: .write)
+        let model = PracticeModel(questions: [write])
+
+        model.submitWriting(reading: "밥")
+        #expect(model.isAnswered)
+        #expect(model.wasCorrect == false)
+        #expect(model.feedbackTitle == "아니에요 — 컵")
+    }
+
+    @Test func aTracedWordIsScoredByHandwritingMatch() {
+        let trace = QuizQuestion(answer: word("컵"), prompt: "Trace it in Hangul.", kind: .trace)
+        let model = PracticeModel(questions: [trace])
+
+        model.submitTrace(reading: "컵 ")
+        #expect(model.isAnswered)
+        #expect(model.wasCorrect)
+        #expect(model.answers == [QuizAnswer(word: word("컵"), wasCorrect: true, kindKey: "trace")])
+    }
+
+    @Test func aMistracedWordIsWrongAndCostsAHeart() {
+        let trace = QuizQuestion(answer: word("컵"), prompt: "Trace it in Hangul.", kind: .trace)
+        let model = PracticeModel(questions: [trace])
+
+        model.submitTrace(reading: "밥")
+        #expect(model.isAnswered)
+        #expect(model.wasCorrect == false)
+        #expect(model.feedbackTitle == "아니에요 — 컵")
+        #expect(model.hearts == PracticeModel.maxHearts - 1)
+    }
+
+    @Test func aSpelledBlockIsScoredByHandwritingMatch() {
+        let spell = QuizQuestion(answer: word("컵"),
+                                 prompt: "Spell it, letter by letter.",
+                                 kind: .spell(block: "컵", letters: ["ㅋ", "ㅓ", "ㅂ"]))
+        let model = PracticeModel(questions: [spell])
+
+        model.submitSpell(reading: "컵 ")
+        #expect(model.isAnswered)
+        #expect(model.wasCorrect)
+        #expect(model.answers == [QuizAnswer(word: word("컵"), wasCorrect: true, kindKey: "spell")])
+    }
+
+    @Test func aMisspelledBlockIsWrongAndNamesTheBlock() {
+        let spell = QuizQuestion(answer: word("컵"),
+                                 prompt: "Spell it, letter by letter.",
+                                 kind: .spell(block: "컵", letters: ["ㅋ", "ㅓ", "ㅂ"]))
+        let model = PracticeModel(questions: [spell])
+
+        model.submitSpell(reading: "밥")
+        #expect(model.isAnswered)
+        #expect(model.wasCorrect == false)
+        #expect(model.feedbackTitle == "아니에요 — 컵")
     }
 
     @Test func checkOnlyUnlocksWhenEverySlotIsFull() {

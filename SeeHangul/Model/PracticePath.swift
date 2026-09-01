@@ -4,7 +4,7 @@
 //
 //  The winding row of nodes on the practice menu: what the learner has already
 //  mastered in the room they are working through, the one node that is live,
-//  and the set test at the end. Pure, so the screen stays a layout.
+//  and the room boss at the end. Pure, so the screen stays a layout.
 //
 
 import Foundation
@@ -19,21 +19,54 @@ struct PracticePathNode: Identifiable {
         case locked
     }
 
-    /// `nil` for the set test at the end, which is about the room, not a word.
+    /// `nil` for the room boss at the end, which is about the room, not a word.
     let word: Word?
+    /// Which pass through this word the node is — 1…`Word.maxMastery`. `0` for
+    /// the room boss. A word earns one node per mastery step, so a room with one
+    /// word still has a path to climb.
+    let level: Int
     let caption: String
     let glyph: String
     let state: State
     /// How far this node sits off centre, so the row reads as a path.
     let offset: CGFloat
 
-    var id: String { caption }
+    var id: String { "\(word?.hangul ?? "boss")#\(level)" }
     var isTappable: Bool { state != .locked }
 }
 
 enum PracticePath {
     /// The offsets the handoff winds the path by, repeating.
     static let offsets: [CGFloat] = [-74, -20, 44, 10, -58, 6]
+
+    /// About how many nodes a room's path should hold before the boss. A room
+    /// with one or two words stretches to fill it; a fuller room gives every
+    /// word its own `Word.maxMastery` steps instead.
+    static let sectionLevels = 8
+
+    /// How many path nodes each word earns, given how many words share the room.
+    static func levelsPerWord(inRoomOf wordCount: Int) -> Int {
+        guard wordCount > 0 else { return 0 }
+        return max(Word.maxMastery, (sectionLevels + wordCount - 1) / wordCount)
+    }
+
+    /// How many of a word's levels are cleared at its current mastery. Mastery
+    /// still tops out at `Word.maxMastery`, so on a long path each step fills
+    /// several nodes at once.
+    private static func clearedLevels(for word: Word, of total: Int) -> Int {
+        min(total, word.masteryLevel * total / Word.maxMastery)
+    }
+
+    /// SF Symbols the nodes cycle through down the path, so a long climb does
+    /// not read as one icon repeated. Order is arbitrary — they only differ.
+    static let levelGlyphs = [
+        "character.book.closed.fill",
+        "ear.fill",
+        "pencil",
+        "text.bubble.fill",
+        "book.fill",
+        "leaf.fill",
+    ]
 
     /// The room the learner is working through: the one they have most of and
     /// have not finished. A learner who has finished everything keeps working
@@ -54,6 +87,27 @@ enum PracticePath {
             }?.key
     }
 
+    /// Every room the learner has words in, so the practice menu can show a path
+    /// for each. The room they are working through leads; the rest follow by how
+    /// much they hold, ties broken by case order so the list does not reshuffle.
+    static func rooms(in words: [Word]) -> [Word.Room] {
+        let byRoom = Dictionary(grouping: words, by: \.room)
+        guard !byRoom.isEmpty else { return [] }
+
+        let focus = focusRoom(in: words)
+        let order = Word.Room.allCases
+        let rest = byRoom.keys
+            .filter { $0 != focus }
+            .sorted { left, right in
+                let leftCount = byRoom[left]?.count ?? 0
+                let rightCount = byRoom[right]?.count ?? 0
+                if leftCount != rightCount { return leftCount > rightCount }
+                return (order.firstIndex(of: left) ?? 0) < (order.firstIndex(of: right) ?? 0)
+            }
+
+        return [focus].compactMap { $0 } + rest
+    }
+
     /// The room the boss is fought in: the biggest room the learner has
     /// actually finished. Deliberately not `focusRoom` — that one skips
     /// finished rooms, because the path is about the room still being filled,
@@ -71,56 +125,68 @@ enum PracticePath {
             }?.key
     }
 
-    /// The nodes for one room, oldest word first. Exactly one node is `.now`:
-    /// the first word still short of mastery, or the set test once every word
-    /// in a full room is mastered.
+    /// The nodes for one room, oldest word first. Each word climbs several
+    /// levels — `levelsPerWord(inRoomOf:)` of them — so a room with a single
+    /// word is still a full path, not one tap. Exactly one node is `.now`: the
+    /// first level not yet cleared, or the room boss once every word is mastered.
     static func nodes(in words: [Word], room: Word.Room) -> [PracticePathNode] {
         // `savedWords` is newest first; the path reads oldest to newest.
         let inRoom = words.filter { $0.room == room }.reversed().map { $0 }
         guard !inRoom.isEmpty else { return [] }
 
+        let perWord = levelsPerWord(inRoomOf: inRoom.count)
         var nodes: [PracticePathNode] = []
         var hasLiveNode = false
 
-        for (index, word) in inRoom.enumerated() {
-            let isMastered = word.masteryLevel >= Word.maxMastery
-            let state: PracticePathNode.State
-            if isMastered {
-                state = .done
-            } else if !hasLiveNode {
-                state = .now
-                hasLiveNode = true
-            } else {
-                state = .locked
-            }
+        for word in inRoom {
+            let cleared = clearedLevels(for: word, of: perWord)
+            for level in 1...perWord {
+                let state: PracticePathNode.State
+                if level <= cleared {
+                    state = .done
+                } else if !hasLiveNode {
+                    state = .now
+                    hasLiveNode = true
+                } else {
+                    state = .locked
+                }
 
-            nodes.append(PracticePathNode(
-                word: word,
-                caption: word.gloss,
-                glyph: state == .done ? "✓" : String(word.hangul.prefix(1)),
-                state: state,
-                offset: offsets[index % offsets.count]
-            ))
+                nodes.append(PracticePathNode(
+                    word: word,
+                    level: level,
+                    caption: level == 1 ? word.gloss : "\(word.gloss), level \(level)",
+                    glyph: state == .done ? "checkmark" : levelGlyphs[nodes.count % levelGlyphs.count],
+                    state: state,
+                    offset: offsets[nodes.count % offsets.count]
+                ))
+            }
         }
 
-        // The set test closes the room, and only once the room is both full and
-        // fully mastered — otherwise there is a live node above it already.
+        // The room boss closes the room, and only once the room is both full and
+        // fully mastered — otherwise there is a live node above it already. It
+        // is the same session as the "Room boss" drill on the menu, so it wears
+        // the same name.
         let isRoomFull = inRoom.count >= AlbumSummary.wordsPerSticker
+        let bossOpen = !hasLiveNode && isRoomFull
         nodes.append(PracticePathNode(
             word: nil,
-            caption: "Set test",
-            glyph: hasLiveNode || !isRoomFull ? "?" : "★",
-            state: hasLiveNode || !isRoomFull ? .locked : .now,
-            offset: offsets[inRoom.count % offsets.count]
+            level: 0,
+            caption: "Room boss",
+            glyph: bossOpen ? "crown.fill" : "crown",
+            state: bossOpen ? .now : .locked,
+            offset: offsets[nodes.count % offsets.count]
         ))
 
         return nodes
     }
 
-    /// "4 of 7 done" — mastered words out of the words in the room.
+    /// "5 of 8 done" — cleared levels out of every level in the room, so the
+    /// counter matches the nodes on the rail.
     static func progress(in words: [Word], room: Word.Room) -> (done: Int, total: Int) {
         let inRoom = words.filter { $0.room == room }
-        return (inRoom.filter { $0.masteryLevel >= Word.maxMastery }.count, inRoom.count)
+        let perWord = levelsPerWord(inRoomOf: inRoom.count)
+        let done = inRoom.reduce(0) { $0 + clearedLevels(for: $1, of: perWord) }
+        return (done, inRoom.count * perWord)
     }
 
     /// How many of the learner's words are due for review: anything not yet

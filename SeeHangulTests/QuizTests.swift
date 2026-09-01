@@ -74,22 +74,39 @@ struct QuizTests {
         }
     }
 
-    @Test func aSingleWordMakesASingleQuestionToPick() {
-        let questions = session([word("컵")])
-        #expect(questions.count == 1)
-        #expect(questions[0].isAssembly == false)
+    @Test func aThinAlbumIsWidenedWithCatalogWordsForVariety() {
+        let questions = session([word("컵")])   // one scanned word
+        #expect(questions.count > 1, "one word is still more than one question")
+        // The round teaches a spread, not 컵 over and over…
+        #expect(Set(questions.map(\.answer.hangul)).count > 1)
+        // …and the learner's own word still leads it.
+        #expect(questions.first?.answer.hangul == "컵")
+        #expect(questions.filter(\.isAssembly).isEmpty)
+    }
+
+    /// One scanned kitchen word still makes a full-length round, and every
+    /// question is about a kitchen word — the section the word belongs to.
+    @Test func oneWordFillsTheRoundFromItsOwnRoom() throws {
+        let cup = try #require(WordCatalog.word(forHangul: "컵"))   // a kitchen word
+        let questions = session([cup])
+
+        #expect(questions.count == PracticeDrill.review.questionCount, "a full eight questions")
+        #expect(questions.contains { $0.answer.hangul == "컵" }, "still revolves around the scanned word")
+        #expect(questions.allSatisfy { $0.answer.room == cup.room }, "and stays in the kitchen section")
     }
 
     @Test func theReviewOnlyEverAsksTheLearnerToPick() {
         let questions = session([word("컵"), word("책")])
-        #expect(questions.count == 2)
+        #expect(questions.count == PracticeDrill.review.questionCount)
         #expect(questions.filter(\.isAssembly).isEmpty)
     }
 
-    @Test func aFullReviewFillsItsQuestionCount() {
+    @Test func aReviewFillsItsQuestionCountFromASmallAlbum() {
         let questions = session([word("컵"), word("책"), word("문"), word("창문")])
-        #expect(questions.count == 4, "four words cannot fill a five-question review")
+        #expect(questions.count == PracticeDrill.review.questionCount,
+                "a few words carry a full review — catalog words fill the rest, each question distinct")
         #expect(questions.filter(\.isAssembly).isEmpty, "the review never asks for tiles")
+        #expect(Set(questions.map(\.id)).count == questions.count, "no question repeats")
     }
 
     /// The review opens on a sentence gap — putting the word back inside its
@@ -114,23 +131,36 @@ struct QuizTests {
         #expect(questions.contains { $0.isAssembly })
     }
 
-    @Test func questionCountFollowsTheDrillAndClampsToASmallAlbum() {
+    @Test func theSessionAlwaysFillsToTheDrillsLength() {
         let album = [word("컵"), word("책"), word("문"), word("창문"), word("가방"), word("의자")]
         #expect(session(album, drill: .review).count == PracticeDrill.review.questionCount)
         #expect(session(album, drill: .listen).count == PracticeDrill.listen.questionCount)
-        #expect(session([word("컵"), word("책")], drill: .listen).count == 2)
+        // Two words is enough: catalog words fill the rest of the round.
+        #expect(session([word("컵"), word("책")], drill: .listen).count == PracticeDrill.listen.questionCount)
     }
 
-    @Test func everyAnswerIsAWordTheLearnerSaved() {
+    @Test func theLearnersOwnWordsAreAskedBeforeAnyCatalogPadding() {
         let album = [word("컵"), word("책"), word("문")]
         let saved = Set(album.map(\.hangul))
+        let asked = session(album).map(\.answer.hangul)
+        // The three saved words lead; catalog padding only fills what's left.
+        #expect(Set(asked.prefix(saved.count)) == saved)
+        #expect(asked.count == PracticeDrill.review.questionCount)
+    }
+
+    @Test func aFullAlbumNeedsNoCatalogPadding() {
+        let album = ["컵", "책", "문", "창문", "가방", "의자", "펜", "연필"].map { word($0) }
+        let saved = Set(album.map(\.hangul))
+        #expect(album.count >= PracticeDrill.review.questionCount)
         #expect(session(album).allSatisfy { saved.contains($0.answer.hangul) })
     }
 
-    @Test func noWordIsAskedTwiceInOneSession() {
-        let album = [word("컵"), word("책"), word("문")]
-        let asked = session(album).map(\.answer.hangul)
-        #expect(Set(asked).count == asked.count)
+    /// No question is ever repeated within one session.
+    @Test func noQuestionRepeatsInOneSession() {
+        for drill in PracticeDrill.allCases {
+            let questions = session(fullKitchen(), drill: drill)
+            #expect(Set(questions.map(\.id)).count == questions.count, "\(drill.title)")
+        }
     }
 
     @Test func theLeastKnownWordsComeFirst() {
@@ -239,7 +269,10 @@ struct QuizTests {
     /// cannot be built for it. The session stays full by falling back rather
     /// than coming up short.
     @Test func aWordWithAOneTokenSentenceFallsBackRatherThanVanishing() {
-        let album = ["컵", "그릇", "접시", "숟가락", "포크"].map { word($0, sentence: "\($0).") }
+        // A full album, so nothing is padded in from the catalog — every
+        // subject here has a one-token sentence and cannot support a build.
+        let album = ["컵", "그릇", "접시", "숟가락", "포크", "칼", "냄비", "병"]
+            .map { word($0, sentence: "\($0).") }
         let questions = session(album, drill: .boss)
 
         #expect(questions.count == PracticeDrill.boss.questionCount)

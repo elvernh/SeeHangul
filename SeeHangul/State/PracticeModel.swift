@@ -21,9 +21,17 @@ final class PracticeModel {
     /// What is left to tap, in bank order.
     private(set) var bank: [String] = []
     private(set) var isChecked = false
+    /// Set when a `.write` answer is submitted: whether handwriting recognition
+    /// read it as the word. `nil` until then.
+    private(set) var writingWasCorrect: Bool?
     private(set) var answers: [QuizAnswer] = []
     private(set) var isFinished = false
     let drill: PracticeDrill
+
+    /// Lives for the session. A miss costs one; the session ends early at zero
+    /// rather than running out the full question list.
+    static let maxHearts = 5
+    private(set) var hearts = PracticeModel.maxHearts
 
     init(album: [Word], drill: PracticeDrill = .review) {
         self.drill = drill
@@ -66,19 +74,31 @@ final class PracticeModel {
         guard let current else { return false }
         if let picked { return picked.hangul == current.answer.hangul }
         guard isChecked else { return false }
+        if current.quizKind == .write || current.quizKind == .spell || current.quizKind == .trace {
+            return writingWasCorrect ?? false
+        }
         return Quiz.isCorrect(placed, for: current)
     }
+
+    /// Out of lives: the session ends after this question's feedback rather
+    /// than running the rest of the list.
+    var isOutOfHearts: Bool { hearts <= 0 }
 
     var canCheck: Bool {
         guard let current, current.isAssembly, !isChecked else { return false }
         return placed.count == current.tokens.count
     }
 
+    /// The current question asks the learner to draw the word.
+    var isWriting: Bool { current?.quizKind == .write }
+
     var correctCount: Int { answers.filter(\.wasCorrect).count }
 
     var result: SessionResult {
+        // Out of hearts ends the session before the full list is asked —
+        // "total" reports what was actually attempted, not what was planned.
         SessionResult(correct: correctCount,
-                      total: questions.count,
+                      total: isOutOfHearts ? answers.count : questions.count,
                       sticker: nil,
                       levelKey: drill.rawValue)
     }
@@ -91,7 +111,7 @@ final class PracticeModel {
         switch current.quizKind {
         case .build:
             return "아니에요 — \(current.answer.sentence.korean)"
-        case .syllable:
+        case .syllable, .spell:
             return "아니에요 — \(current.block ?? current.answer.hangul)"
         default:
             return "아니에요 — \(current.answer.hangul)"
@@ -99,17 +119,16 @@ final class PracticeModel {
     }
 
     var feedbackSubtitle: String {
-        wasCorrect
-            ? "+\(SessionResult.xpPerCorrect) XP · you scanned this one yourself"
-            : "Back in tomorrow's review pile"
+        guard !wasCorrect else { return "+\(SessionResult.xpPerCorrect) XP" }
+        return isOutOfHearts ? "Out of hearts — see you tomorrow" : "Back in tomorrow's review pile"
     }
 
     /// Says the question out loud. A `.listen` question has no other prompt,
     /// so this is called when it comes up as well as when the learner taps
     /// replay; every other kind only speaks on request.
-    func speak() {
+    func speak(slowly: Bool = false) {
         guard let current else { return }
-        SpeechPlayer.shared.speak(current.spokenText)
+        SpeechPlayer.shared.speak(current.spokenText, slowly: slowly)
     }
 
     /// The kinds that have nothing to look at say themselves when they appear.
@@ -124,8 +143,10 @@ final class PracticeModel {
     func pick(_ word: Word) {
         guard let current, !current.isAssembly, !isAnswered else { return }
         picked = word
+        let correct = word.hangul == current.answer.hangul
+        if !correct { loseHeart() }
         answers.append(QuizAnswer(word: current.answer,
-                                  wasCorrect: word.hangul == current.answer.hangul,
+                                  wasCorrect: correct,
                                   kindKey: current.kindKey))
     }
 
@@ -142,16 +163,70 @@ final class PracticeModel {
     func check() {
         guard canCheck, let current else { return }
         isChecked = true
+        let correct = Quiz.isCorrect(placed, for: current)
+        if !correct { loseHeart() }
         answers.append(QuizAnswer(word: current.answer,
-                                  wasCorrect: Quiz.isCorrect(placed, for: current),
+                                  wasCorrect: correct,
                                   kindKey: current.kindKey))
+    }
+
+    /// The learner has drawn the word and handwriting recognition has read it.
+    /// One submission locks the question, like the first tap on a choice.
+    func submitWriting(reading: String) {
+        guard let current, current.quizKind == .write, !isAnswered else { return }
+        let correct = Quiz.matchesWriting(reading, answer: current.answer.hangul)
+        if !correct { loseHeart() }
+        writingWasCorrect = correct
+        isChecked = true
+        answers.append(QuizAnswer(word: current.answer,
+                                  wasCorrect: correct,
+                                  kindKey: current.kindKey))
+    }
+
+    /// The learner has retraced the word and handwriting recognition has read
+    /// it. Scored the same way `.write` is — tracing over the real shape
+    /// makes a miss less likely, but a wrong reading still costs a heart.
+    func submitTrace(reading: String) {
+        guard let current, current.quizKind == .trace, !isAnswered else { return }
+        let correct = Quiz.matchesWriting(reading, answer: current.answer.hangul)
+        if !correct { loseHeart() }
+        writingWasCorrect = correct
+        isChecked = true
+        answers.append(QuizAnswer(word: current.answer, wasCorrect: correct, kindKey: current.kindKey))
+    }
+
+    /// The learner has drawn the block after practicing its letters, and
+    /// handwriting recognition has read it. Scored like `.write`, but against
+    /// the one block being spelled rather than the whole word.
+    func submitSpell(reading: String) {
+        guard let current, current.quizKind == .spell, !isAnswered else { return }
+        let target = current.block ?? current.answer.hangul
+        let correct = Quiz.matchesWriting(reading, answer: target)
+        if !correct { loseHeart() }
+        writingWasCorrect = correct
+        isChecked = true
+        answers.append(QuizAnswer(word: current.answer,
+                                  wasCorrect: correct,
+                                  kindKey: current.kindKey))
+    }
+
+    private func loseHeart() {
+        hearts = max(0, hearts - 1)
     }
 
     func advance() {
         guard isAnswered else { return }
         picked = nil
         isChecked = false
+        writingWasCorrect = nil
         placed = []
+
+        if isOutOfHearts {
+            isFinished = true
+            bank = []
+            return
+        }
+
         index += 1
 
         if index >= questions.count {

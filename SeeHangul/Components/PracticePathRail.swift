@@ -3,8 +3,8 @@
 //  SeeHangul
 //
 //  The winding column of nodes through the room the learner is working on.
-//  Mastered words are ticked, exactly one node is live, and the set test sits
-//  at the bottom until the room is finished.
+//  Cleared levels are ticked, exactly one node is live, and the room boss sits
+//  at the bottom until the room is finished. No labels — the icons carry it.
 //
 
 import SwiftUI
@@ -14,15 +14,10 @@ struct PracticePathRail: View {
     let tap: (PracticePathNode) -> Void
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 20) {
             ForEach(nodes) { node in
-                VStack(spacing: 8) {
-                    button(for: node)
-                    Text(node.caption)
-                        .font(AppFont.ui(11, .bold))
-                        .foregroundStyle(caption(for: node.state))
-                }
-                .offset(x: node.offset)
+                button(for: node)
+                    .offset(x: node.offset)
             }
         }
         .frame(maxWidth: .infinity)
@@ -44,8 +39,8 @@ struct PracticePathRail: View {
                     }
                 }
                 .overlay {
-                    Text(node.glyph)
-                        .font(node.state == .now ? AppFont.hangul(30) : AppFont.ui(24, .bold))
+                    Image(systemName: node.glyph)
+                        .font(.system(size: node.state == .now ? 30 : 22, weight: .semibold))
                         .foregroundStyle(glyph(for: node.state))
                 }
                 .shadow(color: shadow(for: node.state),
@@ -70,14 +65,6 @@ struct PracticePathRail: View {
 
     private func glyph(for state: PracticePathNode.State) -> Color {
         state == .locked ? Color.ink.opacity(0.3) : .neutral100
-    }
-
-    private func caption(for state: PracticePathNode.State) -> Color {
-        switch state {
-        case .done: Color.ink.opacity(0.5)
-        case .now: .accent700
-        case .locked: Color.ink.opacity(0.3)
-        }
     }
 
     private func shadow(for state: PracticePathNode.State) -> Color {

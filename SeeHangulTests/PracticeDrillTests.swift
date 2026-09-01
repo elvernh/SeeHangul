@@ -22,8 +22,8 @@ struct PracticeDrillTests {
         }
     }
 
-    @Test func theMenuListsTheThreeDrillsBesideTheReviewCard() {
-        #expect(PracticeDrill.drills == [.listen, .syllable, .boss])
+    @Test func theMenuListsTheOtherDrillsBesideTheReviewCard() {
+        #expect(PracticeDrill.drills == [.listen, .syllable, .trace, .spell, .write, .boss])
         #expect(!PracticeDrill.drills.contains(.review), "the review has its own card")
     }
 
@@ -65,16 +65,20 @@ struct PracticeDrillTests {
         #expect(PracticeDrill.listen.isUnlocked(in: three))
     }
 
-    @Test func aQuestionCountNeverExceedsTheAlbum() {
+    @Test func theQuestionCountFollowsTheDrillWheneverThereIsAnythingToAsk() {
         for drill in PracticeDrill.allCases {
-            #expect(drill.questionCount(forAlbumOf: 2) == 2)
+            #expect(drill.questionCount(forAlbumOf: 0) == 0)
+            #expect(drill.questionCount(forAlbumOf: 2) == drill.questionCount)
             #expect(drill.questionCount(forAlbumOf: 99) == drill.questionCount)
         }
     }
 
-    /// The two named drills have to keep doing what their row says they do.
+    /// The named drills have to keep doing what their row says they do.
     @Test func theNamedDrillsAskOnlyTheirOwnKind() {
         #expect(PracticeDrill.listen.kinds == [.listen])
         #expect(PracticeDrill.syllable.kinds == [.syllable])
+        #expect(PracticeDrill.trace.kinds == [.trace])
+        #expect(PracticeDrill.spell.kinds == [.spell])
+        #expect(PracticeDrill.write.kinds == [.write])
     }
 }

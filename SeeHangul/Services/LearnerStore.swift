@@ -119,6 +119,7 @@ final class LearnerStore {
 
         let answers = sessions.flatMap(\.answers)
         let streak = Streak.measure(days.map(\.day))
+        let weekAgo = Calendar.current.date(byAdding: .day, value: -7, to: .now) ?? .distantPast
 
         return LearnerSnapshot(
             words: words,
@@ -128,6 +129,7 @@ final class LearnerStore {
             bestStreak: streak.best,
             answered: answers.count,
             correctAnswers: answers.filter(\.wasCorrect).count,
+            sessionsThisWeek: sessions.filter { $0.startedAt >= weekAgo }.count,
             acknowledgedStickers: awards.filter(\.isAcknowledged).map(\.roomKey)
         )
     }
@@ -289,6 +291,7 @@ struct LearnerSnapshot {
     var bestStreak: Int = 0
     var answered: Int = 0
     var correctAnswers: Int = 0
+    var sessionsThisWeek: Int = 0
     var acknowledgedStickers: [String] = []
 }
 

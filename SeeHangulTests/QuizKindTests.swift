@@ -94,6 +94,19 @@ struct QuizKindTests {
         #expect(Quiz.isCorrect([], for: question) == false)
     }
 
+    // MARK: - Spelling (letter by letter, then the block)
+
+    @Test func aSpellQuestionNamesOneBlockAndItsLetters() throws {
+        let question = try #require(make(.spell, for: word("컵")))
+        let block = try #require(question.block)
+
+        #expect(block == "컵")
+        #expect(question.letters == ["ㅋ", "ㅓ", "ㅂ"])
+        // Nothing to tap — the letters are drawn, not assembled from a bank.
+        #expect(question.tokens.isEmpty)
+        #expect(question.bank.isEmpty)
+    }
+
     // MARK: - Icon and listening
 
     @Test func anIconQuestionCarriesNoTilesAndFourChoices() throws {
@@ -104,14 +117,22 @@ struct QuizKindTests {
         #expect(question.tokens.isEmpty)
     }
 
-    /// A listening question says the word; a sentence question says the
-    /// sentence. Nothing else should be read out.
+    /// A listening question reads the word and then its sentence, so the ear
+    /// gets it alone and in context; a sentence question reads the sentence;
+    /// nothing else is read out.
     @Test func whatIsSpokenMatchesWhatIsAsked() throws {
         let cup = word("컵")
-        #expect(try #require(make(.listen, for: cup)).spokenText == "컵")
+        #expect(try #require(make(.listen, for: cup)).spokenText == "컵. 컵이 책상 위에 있어요.")
         #expect(try #require(make(.icon, for: cup)).spokenText == "컵")
         #expect(try #require(make(.blank, for: cup)).spokenText == "컵이 책상 위에 있어요.")
         #expect(try #require(make(.build, for: cup)).spokenText == "컵이 책상 위에 있어요.")
+    }
+
+    /// When the sentence never says the word, the listening question falls back
+    /// to reading the word on its own rather than an out-of-context sentence.
+    @Test func aListeningQuestionReadsJustTheWordWhenTheSentenceLacksIt() throws {
+        let cup = word("컵", sentence: "이것은 좋은 물건이에요.")
+        #expect(try #require(make(.listen, for: cup)).spokenText == "컵")
     }
 
     // MARK: - Levels
@@ -138,12 +159,17 @@ struct QuizKindTests {
         #expect(PracticeDrill.syllable.kinds == [.syllable])
     }
 
-    @Test func onlyTheReviewIsOpenOnASingleWord() {
+    @Test func onlyReviewAndTraceAreOpenOnASingleWord() {
         let one = [Word(hangul: "컵", romanization: "keop", gloss: "Cup", room: .kitchen,
                         topikLevel: 1, sentence: .init(korean: "컵.", english: "Cup."))]
         #expect(PracticeDrill.review.isUnlocked(in: one))
+        // Tracing asks for no recall and has no wrong answer, so it opens on
+        // one word same as review — the drills below still need spread.
+        #expect(PracticeDrill.trace.isUnlocked(in: one))
         #expect(!PracticeDrill.listen.isUnlocked(in: one))
         #expect(!PracticeDrill.syllable.isUnlocked(in: one))
+        #expect(!PracticeDrill.spell.isUnlocked(in: one))
+        #expect(!PracticeDrill.write.isUnlocked(in: one))
         #expect(!PracticeDrill.boss.isUnlocked(in: one))
     }
 }

@@ -13,10 +13,14 @@ struct PracticeMenuView: View {
     @Environment(AppState.self) private var album
 
     var onPick: (PracticeDrill) -> Void = { _ in }
+    /// A path node named its own word — the mixed review that follows should
+    /// be about that word, not every word in the album.
+    var onPickWord: (Word) -> Void = { _ in }
     var onScan: () -> Void = {}
 
     private var words: [Word] { album.savedWords }
-    private var focusRoom: Word.Room? { PracticePath.focusRoom(in: words) }
+    /// Every room the learner has words in, the one they are working through first.
+    private var rooms: [Word.Room] { PracticePath.rooms(in: words) }
 
     var body: some View {
         Group {
@@ -28,15 +32,21 @@ struct PracticeMenuView: View {
                         header
                             .padding(.horizontal, 22)
 
+                        PracticeStatsStrip(accuracy: album.quizAccuracy,
+                                           sessionsThisWeek: album.sessionsThisWeek,
+                                           streakDays: album.streakDays)
+                            .padding(.horizontal, 22)
+                            .padding(.top, 16)
+
                         ReviewCard(dueCount: PracticePath.dueCount(in: words),
                                    totalCount: words.count) {
                             onPick(.review)
                         }
                         .padding(.horizontal, 22)
-                        .padding(.top, 20)
+                        .padding(.top, 18)
 
-                        if let focusRoom {
-                            roomSection(focusRoom)
+                        ForEach(rooms, id: \.self) { room in
+                            roomSection(room)
                         }
 
                         drillsSection
@@ -54,41 +64,21 @@ struct PracticeMenuView: View {
     // MARK: - Header
 
     private var header: some View {
-        HStack(alignment: .bottom, spacing: 14) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Practice")
-                    .font(AppFont.display(30))
-                    .foregroundStyle(Color.ink)
-                Text(subtitle)
-                    .font(AppFont.ui(13, .medium))
-                    .foregroundStyle(Color.ink.opacity(0.52))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            streakPill
+        VStack(alignment: .leading, spacing: 7) {
+            Text("Practice")
+                .font(AppFont.display(30))
+                .foregroundStyle(Color.ink)
+            Text(subtitle)
+                .font(AppFont.ui(13, .medium))
+                .foregroundStyle(Color.ink.opacity(0.52))
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
     }
 
     private var subtitle: String {
         let collected = words.count == 1 ? "1 word collected" : "\(words.count) words collected"
         return "\(collected) · \(PracticePath.dueCount(in: words)) due today"
-    }
-
-    private var streakPill: some View {
-        HStack(spacing: 7) {
-            Circle()
-                .fill(Color.brand)
-                .frame(width: 9, height: 9)
-            Text("\(album.streakDays)")
-                .font(AppFont.ui(12, .bold))
-                .foregroundStyle(Color.accent700)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-        .background(Color.accent200, in: Capsule())
-        .accessibilityElement()
-        .accessibilityLabel("\(album.streakDays) day streak")
     }
 
     // MARK: - The room path
@@ -111,8 +101,13 @@ struct PracticeMenuView: View {
         .padding(.top, 26)
 
         PracticePathRail(nodes: PracticePath.nodes(in: words, room: room)) { node in
-            // A word node runs the mixed review; the set test runs the boss.
-            onPick(node.word == nil ? .boss : .review)
+            // A word node runs the mixed review, scoped to that word; the
+            // capstone runs the room boss.
+            if let word = node.word {
+                onPickWord(word)
+            } else {
+                onPick(.boss)
+            }
         }
         .padding(.horizontal, 22)
         .padding(.top, 16)

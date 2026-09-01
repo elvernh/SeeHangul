@@ -16,7 +16,9 @@ final class SpeechPlayer {
 
     private init() {}
 
-    func speak(_ korean: String) {
+    /// `slowly` is the turtle button: a listening question the learner missed
+    /// once wants the syllables pulled apart, not just repeated.
+    func speak(_ korean: String, slowly: Bool = false) {
         if synthesizer.isSpeaking {
             synthesizer.stopSpeaking(at: .immediate)
         }
@@ -26,7 +28,7 @@ final class SpeechPlayer {
 
         let utterance = AVSpeechUtterance(string: korean)
         utterance.voice = AVSpeechSynthesisVoice(language: "ko-KR")
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * (slowly ? 0.4 : 0.9)
         synthesizer.speak(utterance)
     }
 }

@@ -38,10 +38,10 @@ struct SessionResult: Equatable, Identifiable {
     /// "Clean sweep" reads as a reward; anything else is still a finished session.
     var title: String { isCleanSweep ? "Clean sweep" : "Session done" }
 
-    /// The prototype spells the perfect round out in words and keeps the rest numeric.
+    /// The perfect round reads as praise; the rest stays numeric.
     var summary: String {
         if isCleanSweep {
-            "Three of three right, and Ssiat grew a new leaf. Tomorrow's pile is smaller."
+            "Every answer right, and Ssiat grew a new leaf. Tomorrow's pile is smaller."
         } else {
             "\(correct) of \(total) right, and your streak is safe. The misses come back tomorrow."
         }

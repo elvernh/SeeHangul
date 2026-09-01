@@ -31,16 +31,22 @@ final class PracticeFlowUITests: XCTestCase {
         XCTAssertTrue(review.waitForExistence(timeout: 8), "The practice menu should offer a review")
         review.tap()
 
-        // One saved word means one choice question, and 의자 is the answer.
-        let answer = app.buttons.containing(NSPredicate(format: "label CONTAINS '의자'")).firstMatch
-        XCTAssertTrue(answer.waitForExistence(timeout: 8), "The quiz should offer the scanned word")
-        answer.tap()
+        // The review runs several questions across a spread of words. Answer
+        // each one — any choice will do — until the reward screen arrives.
+        let reward = app.staticTexts["잘했어요!"]
+        var guardRail = 0
+        while !reward.exists && guardRail < 12 {
+            guardRail += 1
+            let answer = app.buttons.matching(identifier: "quiz.choice").firstMatch
+            guard answer.waitForExistence(timeout: 8) else { break }
+            answer.tap()
 
-        XCTAssertTrue(app.staticTexts["맞아요!"].waitForExistence(timeout: 4))
-        app.buttons["Continue"].tap()
+            let continueButton = app.buttons["Continue"]
+            XCTAssertTrue(continueButton.waitForExistence(timeout: 4))
+            continueButton.tap()
+        }
 
-        XCTAssertTrue(app.staticTexts["잘했어요!"].waitForExistence(timeout: 6))
-        XCTAssertTrue(app.staticTexts["Clean sweep"].exists)
+        XCTAssertTrue(reward.waitForExistence(timeout: 6))
 
         app.buttons["See your album"].tap()
         XCTAssertTrue(app.staticTexts["Your album"].waitForExistence(timeout: 6),

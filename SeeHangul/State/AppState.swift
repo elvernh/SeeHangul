@@ -29,6 +29,9 @@ final class AppState {
     /// Quiz questions answered, ever. The profile reports the ratio.
     private(set) var answered: Int = 0
     private(set) var correctAnswers: Int = 0
+    /// Practice sessions finished in the last seven days — the practice page's
+    /// activity strip.
+    private(set) var sessionsThisWeek: Int = 0
     /// `Word.Room` raw values whose sticker has already been celebrated.
     private(set) var acknowledgedStickers: [String] = []
     /// The scan the learner is still deciding about. Held only so the detail
@@ -146,6 +149,7 @@ final class AppState {
         bestStreak = snapshot.bestStreak
         answered = snapshot.answered
         correctAnswers = snapshot.correctAnswers
+        sessionsThisWeek = snapshot.sessionsThisWeek
         acknowledgedStickers = snapshot.acknowledgedStickers
     }
 
@@ -205,6 +209,7 @@ final class AppState {
 
         answered += answers.count
         correctAnswers += answers.filter(\.wasCorrect).count
+        if !answers.isEmpty { sessionsThisWeek += 1 }
         xp += session.xpEarned
 
         store.recordSession(levelKey: session.levelKey,

@@ -22,6 +22,9 @@ struct MainTabView: View {
     @State private var albumPath: [Word] = []
     @State private var reward: RewardSession?
     @State private var session: PracticeDrill?
+    /// Set alongside `session` when it was raised from one word's node on the
+    /// room path — that session is about this word, not the whole album.
+    @State private var focusWord: Word?
 
     /// Practice and Word detail are focused flows: they carry their own exit.
     private var showsTabBar: Bool { albumPath.isEmpty && (selection != .practice || session == nil) }
@@ -36,10 +39,18 @@ struct MainTabView: View {
             case .practice:
                 Group {
                     if let level = session {
-                        PracticeView(drill: level, onClose: { session = nil }, onFinish: finish)
+                        PracticeView(drill: level,
+                                     focusWord: focusWord,
+                                     onClose: { session = nil; focusWord = nil },
+                                     onFinish: finish)
                             .transition(.opacity)
                     } else {
-                        PracticeMenuView(onPick: { session = $0 }, onScan: onOpenCamera)
+                        PracticeMenuView(onPick: { session = $0; focusWord = nil },
+                                         onPickWord: { word in
+                                             session = .review
+                                             focusWord = word
+                                         },
+                                         onScan: onOpenCamera)
                             .transition(.opacity)
                     }
                 }
@@ -66,11 +77,13 @@ struct MainTabView: View {
                        onSeeAlbum: {
                            reward = nil
                            session = nil
+                           focusWord = nil
                            selection = .album
                        },
                        onScanAgain: {
                            reward = nil
                            session = nil
+                           focusWord = nil
                            selection = .home
                            onOpenCamera()
                        })
@@ -82,6 +95,7 @@ struct MainTabView: View {
     /// push it, replacing whatever was already on that stack.
     private func openDetail(_ word: Word) {
         session = nil
+        focusWord = nil
         selection = .album
         albumPath = [word]
         detailWord = nil
@@ -93,6 +107,7 @@ struct MainTabView: View {
         albumPath.removeAll()
         selection = .practice
         session = nil
+        focusWord = nil
     }
 
     /// The session is over: attach whatever sticker the learner has earned but

@@ -5,10 +5,11 @@
 //  A practice session, built from the words the learner scanned. Pure: the
 //  random source is injected, so a session is reproducible in a test.
 //
-//  Six question kinds. Four ask the learner to pick a word; two ask them to
-//  assemble one. Half of them put the word inside its sentence rather than on
-//  its own — naming a noun from a picture is the easiest thing Korean asks of
-//  you, and the album is full of sentences already.
+//  Nine question kinds. Four ask the learner to pick a word; two ask them to
+//  assemble one; three hand them a pen instead. Half the picking kinds put the
+//  word inside its sentence rather than on its own — naming a noun from a
+//  picture is the easiest thing Korean asks of you, and the album is full of
+//  sentences already.
 //
 
 import Foundation
@@ -28,9 +29,22 @@ enum QuizKind: String, CaseIterable, Sendable {
     case build
     /// Assemble one syllable block from its jamo — the handoff's `2c`.
     case syllable
+    /// Draw the word in Hangul, stroke by stroke, and let handwriting
+    /// recognition check it.
+    case write
+    /// The word's own shape sits underneath, faint, and the learner draws
+    /// over it. Scored the same way as `.write` — tracing the real shape
+    /// makes a miss less likely, but it's a real check, not an automatic pass.
+    case trace
+    /// One block, spelled by drawing each of its letters a few times before
+    /// the whole thing — a stroke-order card, not a sentence quiz.
+    case spell
 
     /// Whether the learner taps tiles into slots rather than picking a word.
     var isAssembly: Bool { self == .build || self == .syllable }
+
+    /// Whether the learner draws the answer rather than picking or assembling it.
+    var isWriting: Bool { self == .write }
 
     /// Short enough for a chip on the level card, so the learner can see what a
     /// level will actually ask before starting it.
@@ -42,6 +56,9 @@ enum QuizKind: String, CaseIterable, Sendable {
         case .listen: "Listening"
         case .build: "Sentences"
         case .syllable: "Letters"
+        case .write: "Writing"
+        case .trace: "Tracing"
+        case .spell: "Spelling"
         }
     }
 
@@ -53,6 +70,9 @@ enum QuizKind: String, CaseIterable, Sendable {
         case .listen: "speaker.wave.2.fill"
         case .build: "text.alignleft"
         case .syllable: "character.ko"
+        case .write: "hand.draw.fill"
+        case .trace: "pencil.and.outline"
+        case .spell: "square.and.pencil"
         }
     }
 }
@@ -89,6 +109,16 @@ struct QuizQuestion: Identifiable {
         /// One syllable of the word, spelled from its jamo. `tokens` is the
         /// right order; `bank` is padded with letters that do not belong.
         case syllable(block: String, tokens: [String], bank: [String])
+        /// The learner draws the word; handwriting recognition scores it. The
+        /// answer is `QuizQuestion.answer.hangul` — nothing extra is carried.
+        case write
+        /// The learner retraces the word over its own faint shape. Same
+        /// footprint as `.write` — the answer is `QuizQuestion.answer.hangul`.
+        case trace
+        /// One syllable of the word, drawn letter by letter before the whole
+        /// block. `letters` is the order to practice them in; the final block
+        /// is scored by handwriting recognition, same as `.write`.
+        case spell(block: String, letters: [String])
 
         var quizKind: QuizKind {
             switch self {
@@ -98,6 +128,9 @@ struct QuizQuestion: Identifiable {
             case .listen: .listen
             case .build: .build
             case .syllable: .syllable
+            case .write: .write
+            case .trace: .trace
+            case .spell: .spell
             }
         }
     }
@@ -114,7 +147,7 @@ struct QuizQuestion: Identifiable {
             options
         case .blank(_, let options):
             options
-        case .build, .syllable:
+        case .build, .syllable, .write, .trace, .spell:
             []
         }
     }
@@ -141,18 +174,33 @@ struct QuizQuestion: Identifiable {
         return nil
     }
 
-    /// The syllable being spelled, for `.syllable`.
+    /// The syllable being spelled, for `.syllable` and `.spell`.
     var block: String? {
-        if case .syllable(let block, _, _) = kind { return block }
-        return nil
+        switch kind {
+        case .syllable(let block, _, _): block
+        case .spell(let block, _): block
+        default: nil
+        }
     }
 
-    /// What the audio button says. The sentence for a sentence question, the
-    /// word otherwise.
+    /// The letters to draw, in order, before the whole block — `.spell` only.
+    var letters: [String] {
+        if case .spell(_, let letters) = kind { return letters }
+        return []
+    }
+
+    /// What the audio button says. A listening question reads the word and then
+    /// its sentence, so the ear gets it alone and in context; the other
+    /// sentence kinds read the sentence; everything else reads the word.
     var spokenText: String {
         switch quizKind {
-        case .build, .blank: answer.sentence.korean
-        default: answer.hangul
+        case .listen:
+            let sentence = answer.sentence.korean
+            return sentence.contains(answer.hangul) ? "\(answer.hangul). \(sentence)" : answer.hangul
+        case .build, .blank:
+            return answer.sentence.korean
+        default:
+            return answer.hangul
         }
     }
 }
@@ -166,10 +214,15 @@ enum Quiz {
     /// The gap a `.blank` question leaves behind.
     static let gap = "____"
 
-    /// Questions up to the level's count, one per word, least-known first.
-    /// Each level names the kinds it wants and they are dealt in turn; a kind a
-    /// given word cannot support falls back to a plain choice, so a session is
-    /// never short.
+    /// A session of up to the drill's length, least-known word first. Each level
+    /// names the kinds it wants and they are dealt in turn; a kind a given word
+    /// cannot support falls back to a plain choice.
+    ///
+    /// A thin album would ask about one word all session, so catalog words the
+    /// learner has not scanned are brought in behind their own — the rooms they
+    /// already collect first — to give the round a spread to learn from. A word
+    /// is still only ever asked a way it has not been asked yet; once every word
+    /// is out of fresh questions the session ends, however short.
     static func session(from album: [Word],
                         drill: PracticeDrill = .review,
                         catalog: [Word] = WordCatalog.allWords,
@@ -178,17 +231,80 @@ enum Quiz {
         let pool = drill.subjects(in: album)
         guard !pool.isEmpty else { return [] }
 
-        let subjects = subjects(in: pool,
-                                count: drill.questionCount(forAlbumOf: pool.count),
-                                using: &generator)
         let wanted = drill.kinds
         guard !wanted.isEmpty else { return [] }
 
-        return subjects.enumerated().map { index, word in
-            let kind = wanted[index % wanted.count]
-            return question(kind, for: word, album: pool, catalog: catalog, using: &generator)
-                ?? choiceQuestion(for: word, album: pool, catalog: catalog, using: &generator)
+        let target = drill.questionCount(forAlbumOf: pool.count)
+
+        // The learner's own words, least-known first — the order they move
+        // through the rows.
+        var ordered = pool.shuffled(using: &generator)
+            .sorted { $0.masteryLevel < $1.masteryLevel }
+
+        // Not enough scanned words to fill the round: widen it with catalog
+        // words from the same rooms the learner is collecting — the section the
+        // round belongs to — and only spill into other rooms if that section
+        // cannot supply enough.
+        if ordered.count < target {
+            let owned = Set(ordered.map(\.hangul))
+            let rooms = Set(pool.map(\.room))
+            let pickable = catalog
+                .filter { !owned.contains($0.hangul) }
+                .shuffled(using: &generator)
+            let sameSection = pickable.filter { rooms.contains($0.room) }
+            let elsewhere = pickable.filter { !rooms.contains($0.room) }
+            ordered.append(contentsOf: (sameSection + elsewhere).prefix(target - ordered.count))
         }
+
+        // The kinds a recurring word may be re-asked with: the drill's own,
+        // de-duplicated, then a plain choice as the universal fallback.
+        var fillable = wanted.reduce(into: [QuizKind]()) { kinds, kind in
+            if !kinds.contains(kind) { kinds.append(kind) }
+        }
+        if !fillable.contains(.choice) { fillable.append(.choice) }
+
+        var questions: [QuizQuestion] = []
+        var askedKinds: [String: Set<QuizKind>] = [:]
+        var slot = 0
+
+        // Walk the words round and round; stop when the target is met or a
+        // whole lap adds nothing new.
+        while questions.count < target {
+            let lapStart = questions.count
+
+            for word in ordered where questions.count < target {
+                let used = askedKinds[word.hangul, default: []]
+                let preferred = wanted[slot % wanted.count]
+
+                let built: QuizQuestion?
+                if used.isEmpty {
+                    // First time this word comes up: the kind the slot wants,
+                    // or a plain choice if the word cannot support it.
+                    built = question(preferred, for: word, album: pool, catalog: catalog, using: &generator)
+                        ?? choiceQuestion(for: word, album: pool, catalog: catalog, using: &generator)
+                } else {
+                    // It has come round again — the first kind it has not been
+                    // asked yet that this word can actually support.
+                    var candidate: QuizQuestion?
+                    var seen: Set<QuizKind> = []
+                    for kind in [preferred] + fillable where candidate == nil {
+                        guard seen.insert(kind).inserted, !used.contains(kind) else { continue }
+                        candidate = question(kind, for: word, album: pool, catalog: catalog, using: &generator)
+                        askedKinds[word.hangul, default: []].insert(kind)   // asked or declined — don't retry
+                    }
+                    built = candidate
+                }
+
+                guard let built else { continue }   // this word is spent
+                questions.append(built)
+                askedKinds[word.hangul, default: []].insert(built.quizKind)
+                slot += 1
+            }
+
+            if questions.count == lapStart { break }
+        }
+
+        return questions
     }
 
     /// `nil` when this word cannot support the kind — a one-word sentence has
@@ -208,8 +324,18 @@ enum Quiz {
                                 kind: .icon(options: options(for: word, album: album, catalog: catalog, using: &generator)))
         case .listen:
             return QuizQuestion(answer: word,
-                                prompt: "Which one did you hear?",
+                                prompt: "Which word did you hear?",
                                 kind: .listen(options: options(for: word, album: album, catalog: catalog, using: &generator)))
+        case .write:
+            return QuizQuestion(answer: word,
+                                prompt: "Write it in Hangul.",
+                                kind: .write)
+        case .trace:
+            return QuizQuestion(answer: word,
+                                prompt: "Trace it in Hangul.",
+                                kind: .trace)
+        case .spell:
+            return spellQuestion(for: word, album: album, catalog: catalog, using: &generator)
         case .blank:
             guard let masked = masking(word.sentence.korean, hiding: word.hangul) else { return nil }
             return QuizQuestion(answer: word,
@@ -242,16 +368,22 @@ enum Quiz {
         return placed == question.tokens
     }
 
-    // MARK: - Picking what to ask
-
-    /// Shuffle first, then sort by mastery: the least-known words come up, and
-    /// words on the same footing take turns.
-    private static func subjects(in album: [Word],
-                                 count: Int,
-                                 using generator: inout some RandomNumberGenerator) -> [Word] {
-        let shuffled = album.shuffled(using: &generator)
-        return Array(shuffled.sorted { $0.masteryLevel < $1.masteryLevel }.prefix(count))
+    /// Whether a handwriting reading counts as the answer for a `.write`
+    /// question. Recognition of a hand-drawn word is rough, so spacing and
+    /// punctuation are dropped and only the Hangul is compared — but the
+    /// reading still has to land the whole word.
+    static func matchesWriting(_ reading: String, answer: String) -> Bool {
+        func hangulOnly(_ text: String) -> String {
+            String(String.UnicodeScalarView(text.unicodeScalars.filter { scalar in
+                (0xAC00...0xD7A3).contains(scalar.value) || (0x3131...0x318E).contains(scalar.value)
+            }))
+        }
+        let target = hangulOnly(answer)
+        guard !target.isEmpty else { return false }
+        return hangulOnly(reading) == target
     }
+
+    // MARK: - Picking what to ask
 
     /// Four words with the answer among them, the album first so the wrong ones
     /// are also words the learner has met.
@@ -342,5 +474,20 @@ enum Quiz {
         return QuizQuestion(answer: word,
                             prompt: "Build the block.",
                             kind: .syllable(block: target.glyph, tokens: correct, bank: bank))
+    }
+
+    /// One block of the word, drawn letter by letter. `nil` when no syllable
+    /// of it has at least two letters to practice — same restriction as
+    /// `.syllable`, so the two kinds always agree on which words qualify.
+    private static func spellQuestion(for word: Word,
+                                      album: [Word],
+                                      catalog: [Word],
+                                      using generator: inout some RandomNumberGenerator) -> QuizQuestion? {
+        let candidates = Hangul.syllables(of: word.hangul).filter { $0.letters.count > 1 }
+        guard let target = candidates.randomElement(using: &generator) else { return nil }
+
+        return QuizQuestion(answer: word,
+                            prompt: "Spell it, letter by letter.",
+                            kind: .spell(block: target.glyph, letters: target.letters.map(\.glyph)))
     }
 }
