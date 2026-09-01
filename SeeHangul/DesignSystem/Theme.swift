@@ -27,6 +27,10 @@ extension Color {
     static let sage800 = Color.accent2800
 }
 
+// `danger` / `danger700` — form validation only, the other two families have
+// no red — need no alias here: their colorset names already read at the call
+// site.
+
 // MARK: - Typography
 
 enum AppFont {

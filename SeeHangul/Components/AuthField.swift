@@ -20,6 +20,9 @@ struct AuthField: View {
     var keyboard: UIKeyboardType = .default
     var submitLabel: SubmitLabel = .next
     var onSubmit: () -> Void = {}
+    /// Set once the field is missing or invalid and the learner has moved on
+    /// from it. Rings the capsule and adds a line of copy underneath.
+    var errorMessage: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -29,7 +32,7 @@ struct AuthField: View {
                 .font(AppFont.ui(15, .medium))
                 .foregroundStyle(Color.ink)
                 .accessibilityIdentifier(label)
-                .accessibilityLabel(isRequired ? "\(label), required" : label)
+                .accessibilityLabel(accessibilityFieldLabel)
                 .textContentType(contentType)
                 .keyboardType(keyboard)
                 .textInputAutocapitalization(isSecure || keyboard == .emailAddress ? .never : .words)
@@ -40,7 +43,26 @@ struct AuthField: View {
                 .padding(.horizontal, 20)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.neutral100, in: Capsule())
+                .overlay {
+                    if errorMessage != nil {
+                        Capsule().stroke(Color.danger, lineWidth: 1.5)
+                    }
+                }
+
+            if let errorMessage {
+                Text(errorMessage)
+                    .font(AppFont.ui(12, .medium))
+                    .foregroundStyle(Color.danger700)
+                    .padding(.horizontal, 4)
+                    .accessibilityHidden(true)
+            }
         }
+    }
+
+    private var accessibilityFieldLabel: String {
+        var label = isRequired ? "\(label), required" : label
+        if let errorMessage { label += ", \(errorMessage)" }
+        return label
     }
 
     /// The asterisk rides in its own `Text` so it can keep the accent colour and

@@ -14,6 +14,10 @@ struct RegisterView: View {
     @State private var name = ""
     @State private var email = ""
     @State private var password = ""
+    /// A field's error stays quiet until the learner has actually left it,
+    /// then tracks live as it's fixed. `Create account` keeps gating on
+    /// `canSubmit` — this only explains why it's still dim.
+    @State private var touchedFields: Set<Field> = []
     @FocusState private var focus: Field?
 
     private enum Field { case name, email, password }
@@ -24,6 +28,24 @@ struct RegisterView: View {
         Credentials.isValidName(name)
             && Credentials.isValidEmail(email)
             && strength.isAcceptable
+    }
+
+    private var nameError: String? {
+        guard touchedFields.contains(.name), !Credentials.isValidName(name) else { return nil }
+        return "Name is required"
+    }
+
+    private var emailError: String? {
+        guard touchedFields.contains(.email) else { return nil }
+        if email.isEmpty { return "Email is required" }
+        return Credentials.isValidEmail(email) ? nil : "Enter a valid email address"
+    }
+
+    private var passwordError: String? {
+        guard touchedFields.contains(.password), !strength.isAcceptable else { return nil }
+        return password.isEmpty
+            ? "Password is required"
+            : "Use at least \(Credentials.minimumPasswordLength) characters"
     }
 
     var body: some View {
@@ -58,7 +80,8 @@ struct RegisterView: View {
                               text: $name,
                               isRequired: true,
                               contentType: .givenName,
-                              onSubmit: { focus = .email })
+                              onSubmit: { focus = .email },
+                              errorMessage: nameError)
                         .focused($focus, equals: .name)
 
                     Spacer().frame(height: 16)
@@ -69,7 +92,8 @@ struct RegisterView: View {
                               isRequired: true,
                               contentType: .username,
                               keyboard: .emailAddress,
-                              onSubmit: { focus = .password })
+                              onSubmit: { focus = .password },
+                              errorMessage: emailError)
                         .focused($focus, equals: .email)
 
                     Spacer().frame(height: 16)
@@ -83,7 +107,8 @@ struct RegisterView: View {
                               // suggestion replaces what the learner types.
                               contentType: .password,
                               submitLabel: .go,
-                              onSubmit: submit)
+                              onSubmit: submit,
+                              errorMessage: passwordError)
                         .focused($focus, equals: .password)
 
                     Spacer().frame(height: 10)
@@ -127,6 +152,11 @@ struct RegisterView: View {
         }
         .safeAreaPadding(.top, 26)
         .background(Color.bg.ignoresSafeArea())
+        // A field's error only reveals itself once the learner has moved on
+        // from it, not while they're still mid-keystroke.
+        .onChange(of: focus) { previous, _ in
+            if let previous { touchedFields.insert(previous) }
+        }
     }
 
     private func submit() {

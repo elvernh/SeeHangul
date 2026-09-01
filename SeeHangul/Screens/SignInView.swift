@@ -16,12 +16,27 @@ struct SignInView: View {
     @State private var model = SignInModel()
     @State private var email = ""
     @State private var password = ""
+    /// A field's error stays quiet until the learner has actually left it, then
+    /// tracks live as it's fixed. `Sign in` keeps gating on `canSubmit` — this
+    /// only explains why it's still dim.
+    @State private var touchedFields: Set<Field> = []
     @FocusState private var focus: Field?
 
     private enum Field { case email, password }
 
     private var canSubmit: Bool {
         Credentials.isValidEmail(email) && !password.isEmpty
+    }
+
+    private var emailError: String? {
+        guard touchedFields.contains(.email) else { return nil }
+        if email.isEmpty { return "Email is required" }
+        return Credentials.isValidEmail(email) ? nil : "Enter a valid email address"
+    }
+
+    private var passwordError: String? {
+        guard touchedFields.contains(.password), password.isEmpty else { return nil }
+        return "Password is required"
     }
 
     var body: some View {
@@ -57,7 +72,8 @@ struct SignInView: View {
                               isRequired: true,
                               contentType: .username,
                               keyboard: .emailAddress,
-                              onSubmit: { focus = .password })
+                              onSubmit: { focus = .password },
+                              errorMessage: emailError)
                         .focused($focus, equals: .email)
 
                     Spacer().frame(height: 16)
@@ -69,7 +85,8 @@ struct SignInView: View {
                               isRequired: true,
                               contentType: .password,
                               submitLabel: .go,
-                              onSubmit: submit)
+                              onSubmit: submit,
+                              errorMessage: passwordError)
                         .focused($focus, equals: .password)
 
                     Spacer().frame(height: 12)
@@ -113,6 +130,11 @@ struct SignInView: View {
         }
         .safeAreaPadding(.top, 26)
         .background(Color.bg.ignoresSafeArea())
+        // A field's error only reveals itself once the learner has moved on
+        // from it, not while they're still mid-keystroke.
+        .onChange(of: focus) { previous, _ in
+            if let previous { touchedFields.insert(previous) }
+        }
         .alert("Sign-in failed", isPresented: $model.isShowingError) {
             Button("OK", role: .cancel) { model.errorMessage = nil }
         } message: {
