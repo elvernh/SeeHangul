@@ -144,6 +144,23 @@ struct AppStateQuizTests {
         #expect(state.xp == xpBefore)
     }
 
+    @Test func aWrongAnswerLosesAHeartAndCanBlockTheNextRound() {
+        let state = makeState()
+        state.save(word("컵", room: .kitchen), photo: nil)
+        let cup = state.savedWords[0]
+        #expect(state.hearts == Hearts.maxHearts)
+        #expect(state.canStartPractice)
+
+        for _ in 0..<Hearts.maxHearts {
+            state.finish(SessionResult(correct: 0, total: 1, sticker: nil),
+                         answers: [QuizAnswer(word: cup, wasCorrect: false)])
+        }
+
+        #expect(state.hearts == 0)
+        #expect(!state.canStartPractice)
+        #expect(state.heartsRefillAt != nil)
+    }
+
     @Test func aStickerIsSurfacedOnceAndNeverAgain() {
         let state = makeState()
         for index in 0..<5 {

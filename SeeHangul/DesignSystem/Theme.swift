@@ -36,7 +36,9 @@ extension Color {
 enum AppFont {
     /// Display / headings.
     static func display(_ size: CGFloat) -> Font {
-        Font(cascading(base: "Caprasimo-Regular", size: size))
+        // The font's PostScript name is "LilitaOne", not "LilitaOne-Regular"
+        // — it ships as a single weight, so it carries no style suffix.
+        Font(cascading(base: "LilitaOne", size: size))
     }
 
     /// Korean strings, every size.
@@ -62,7 +64,7 @@ enum AppFont {
         }
     }
 
-    /// Neither Caprasimo nor Figtree carries Hangul, so both fall back to Jua.
+    /// Neither Lilita One nor Figtree carries Hangul, so both fall back to Jua.
     /// That keeps a mixed string like "안녕, Mira" correct inside one `Text`.
     private static func cascading(base: String, size: CGFloat) -> UIFont {
         let fallback = UIFont(name: "Jua-Regular", size: size) ?? .systemFont(ofSize: size)

@@ -90,14 +90,16 @@ struct AssemblyQuestionBody: View {
         Hangul.syllables(of: question.answer.hangul).count > 1
     }
 
-    /// The word with the target block replaced by a placeholder. Only the first
-    /// occurrence, so a word that repeats a syllable still reads.
+    /// The word with the target block replaced by a placeholder — by
+    /// position, not by matching the character. A word can repeat a syllable
+    /// (바나나, 옥수수), so masking the first occurrence of the glyph would
+    /// sometimes point at the wrong one.
     private var maskedWord: String {
-        guard let block = question.block,
-              let range = question.answer.hangul.range(of: block) else {
+        let syllables = Hangul.syllables(of: question.answer.hangul)
+        guard let blockIndex = question.blockIndex, syllables.indices.contains(blockIndex) else {
             return question.answer.hangul
         }
-        return question.answer.hangul.replacingCharacters(in: range, with: "◯")
+        return syllables.map { $0.index == blockIndex ? "◯" : $0.glyph }.joined()
     }
 
     // MARK: - The answer line

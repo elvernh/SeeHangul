@@ -94,6 +94,24 @@ struct PracticePathTests {
         #expect(nodes.last?.glyph == "crown")
     }
 
+    /// A level's icon has to be the drill tapping it actually runs — an
+    /// arbitrary icon that doesn't match what opens is the whole bug this
+    /// guards against.
+    @Test func everyLevelsIconMatchesTheDrillItRuns() {
+        let nodes = PracticePath.nodes(in: album([("컵", .kitchen, 0)]), room: .kitchen)
+        for node in nodes where node.word != nil && node.state != .done {
+            #expect(node.glyph == node.drill.pathGlyph, "\(node.caption) wears an icon that doesn't match \(node.drill)")
+        }
+    }
+
+    /// The path's own cycle should draw from more than just the everyday
+    /// review, or a "writing" icon on the path is never actually reachable.
+    @Test func theLevelCycleIncludesTheWritingDrills() {
+        #expect(PracticePath.levelDrills.contains(.trace))
+        #expect(PracticePath.levelDrills.contains(.spell))
+        #expect(PracticePath.levelDrills.contains(.write))
+    }
+
     /// Exactly one node is live, and it is the first level short of cleared.
     @Test func theFirstUnclearedLevelIsTheLiveNode() throws {
         let words = album([("컵", .kitchen, 3), ("그릇", .kitchen, 1), ("접시", .kitchen, 0)])

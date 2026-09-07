@@ -51,15 +51,15 @@ final class ScanFlowUITests: XCTestCase {
 
         saveButton.tap()
 
-        // The camera stays up behind its toast, so close it before reading Home.
+        // The camera stays up behind its toast, so close it before reading Learn.
         app.buttons["Back"].tap()
 
-        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 8),
+        XCTAssertTrue(app.buttons["Learn"].waitForExistence(timeout: 8),
                       "Closing the camera should land back on the tab bar")
         XCTAssertTrue(goalRing(in: app, reads: "1 of").exists,
                       "Saving should count towards today's goal")
-        XCTAssertTrue(app.staticTexts["의자"].exists,
-                      "The saved word should join the review rail")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chair'")).firstMatch.exists,
+                      "The saved word should join the Learn path")
         attachScreenshot(named: "04-after-save")
     }
 
@@ -118,13 +118,13 @@ final class ScanFlowUITests: XCTestCase {
         saveButton.tap()
 
         app.buttons["Back"].tap()
-        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 8),
+        XCTAssertTrue(app.buttons["Learn"].waitForExistence(timeout: 8),
                       "Closing the camera should land back on the tab bar")
         XCTAssertTrue(app.staticTexts["컵"].waitForExistence(timeout: 5),
                       "The word behind the label should be the one saved")
     }
 
-    /// Home's goal ring is one accessibility element reading "n of m objects
+    /// Learn's goal ring is one accessibility element reading "n of m objects
     /// today". The goal itself is whatever the last run chose, so only the
     /// count is asserted.
     private func goalRing(in app: XCUIApplication, reads prefix: String) -> XCUIElement {

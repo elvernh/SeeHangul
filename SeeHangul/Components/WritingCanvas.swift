@@ -14,10 +14,17 @@ struct WritingCanvas: UIViewRepresentable {
     @Binding var drawing: PKDrawing
     var isEnabled: Bool = true
 
+    private var inkTool: PKInkingTool {
+        PKInkingTool(.monoline, color: .black, width: 3)
+    }
+
     func makeUIView(context: Context) -> PKCanvasView {
         let canvas = PKCanvasView()
+        // This canvas always sits on the light neutral writing card. Without
+        // this, PencilKit adapts black ink to white in dark appearance.
+        canvas.overrideUserInterfaceStyle = .light
         canvas.drawingPolicy = .anyInput
-        canvas.tool = PKInkingTool(.pen, color: UIColor(Color.ink), width: 10)
+        canvas.tool = inkTool
         canvas.backgroundColor = .clear
         canvas.isOpaque = false
         canvas.delegate = context.coordinator
@@ -26,6 +33,8 @@ struct WritingCanvas: UIViewRepresentable {
     }
 
     func updateUIView(_ canvas: PKCanvasView, context: Context) {
+        canvas.overrideUserInterfaceStyle = .light
+        canvas.tool = inkTool
         // `PKDrawing` is not `Equatable`; compare the serialised form so a
         // "Clear" from the parent lands but the delegate's own updates don't
         // bounce back.

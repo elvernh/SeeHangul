@@ -13,7 +13,7 @@ final class OnboardingFlowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testWalkingTheThreeScreensReachesHome() throws {
+    func testWalkingTheThreeScreensReachesLearn() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTestingStartAtOnboarding", "-uiTestingResetAlbum"]
         app.launch()
@@ -48,7 +48,7 @@ final class OnboardingFlowUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)
             .matching(NSPredicate(format: "label == %@", "0 of 8 objects today")).firstMatch
             .waitForExistence(timeout: 15),
-                      "Home should count against the goal chosen in onboarding")
+                      "Learn should count against the goal chosen in onboarding")
     }
 
     private func attachScreenshot(named name: String) {

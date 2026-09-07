@@ -25,9 +25,14 @@ enum StrokeShapeMatcher {
     private static let precisionThreshold = 0.3
     private static let gridSize = 24
 
-    static func matches(_ drawing: PKDrawing, guide: String) -> Bool {
-        guard let guideGrid = alphaGrid(of: renderedGlyph(guide)),
-              let inkGrid = alphaGrid(of: renderedInk(drawing))
+    static func matches(_ drawing: PKDrawing,
+                        guide: String,
+                        canvasSize: CGSize = StrokeShapeMatcher.canvasSize,
+                        guideFontSize: CGFloat? = nil) -> Bool {
+        guard let guideGrid = alphaGrid(of: renderedGlyph(guide,
+                                                          canvasSize: canvasSize,
+                                                          fontSize: guideFontSize)),
+              let inkGrid = alphaGrid(of: renderedInk(drawing, canvasSize: canvasSize))
         else { return false }
 
         let guideCells = guideGrid.filter { $0 }.count
@@ -46,13 +51,88 @@ enum StrokeShapeMatcher {
         return coverage >= coverageThreshold && precision >= precisionThreshold
     }
 
+    /// A retracing-specific comparison. Each footprint is expanded by one
+    /// grid cell before measuring the other, forgiving normal finger offset
+    /// and stroke-width differences without allowing unrelated scribbles.
+    static func matchesRetracing(_ drawing: PKDrawing,
+                                 guide: String,
+                                 canvasSize: CGSize,
+                                 guideFontSize: CGFloat) -> Bool {
+        guard let guideGrid = alphaGrid(of: renderedGlyph(guide,
+                                                          canvasSize: canvasSize,
+                                                          fontSize: guideFontSize)),
+              let inkGrid = alphaGrid(of: renderedInk(drawing, canvasSize: canvasSize))
+        else { return false }
+
+        let guideCells = guideGrid.filter { $0 }.count
+        let inkCells = inkGrid.filter { $0 }.count
+        guard guideCells > 0, inkCells > 0 else { return false }
+
+        guard let guideFootprint = footprint(of: guideGrid),
+              let inkFootprint = footprint(of: inkGrid),
+              Double(inkFootprint.width) / Double(guideFootprint.width) >= 0.6,
+              Double(inkFootprint.height) / Double(guideFootprint.height) >= 0.6,
+              Double(inkCells) / Double(guideCells) >= 0.18
+        else { return false }
+
+        let nearbyGuide = dilated(guideGrid)
+        let nearbyInk = dilated(inkGrid)
+        var coveredGuideCells = 0
+        var alignedInkCells = 0
+
+        for index in guideGrid.indices {
+            if guideGrid[index] && nearbyInk[index] { coveredGuideCells += 1 }
+            if inkGrid[index] && nearbyGuide[index] { alignedInkCells += 1 }
+        }
+
+        let coverage = Double(coveredGuideCells) / Double(guideCells)
+        let precision = Double(alignedInkCells) / Double(inkCells)
+        return coverage >= 0.55 && precision >= 0.55
+    }
+
+    private static func footprint(of grid: [Bool]) -> (width: Int, height: Int)? {
+        var minimumRow = gridSize
+        var maximumRow = -1
+        var minimumColumn = gridSize
+        var maximumColumn = -1
+
+        for row in 0..<gridSize {
+            for column in 0..<gridSize where grid[row * gridSize + column] {
+                minimumRow = min(minimumRow, row)
+                maximumRow = max(maximumRow, row)
+                minimumColumn = min(minimumColumn, column)
+                maximumColumn = max(maximumColumn, column)
+            }
+        }
+
+        guard maximumRow >= minimumRow, maximumColumn >= minimumColumn else { return nil }
+        return (maximumColumn - minimumColumn + 1, maximumRow - minimumRow + 1)
+    }
+
+    private static func dilated(_ grid: [Bool]) -> [Bool] {
+        var result = grid
+        for row in 0..<gridSize {
+            for column in 0..<gridSize where grid[row * gridSize + column] {
+                for nearbyRow in max(0, row - 1)...min(gridSize - 1, row + 1) {
+                    for nearbyColumn in max(0, column - 1)...min(gridSize - 1, column + 1) {
+                        result[nearbyRow * gridSize + nearbyColumn] = true
+                    }
+                }
+            }
+        }
+        return result
+    }
+
     /// The guide letter, centred in `canvasSize` at the same font the app
     /// draws Hangul with — matched loosely, not pixel-for-pixel, against
     /// whatever the learner traced over.
-    private static func renderedGlyph(_ text: String) -> UIImage {
+    private static func renderedGlyph(_ text: String,
+                                      canvasSize: CGSize,
+                                      fontSize: CGFloat?) -> UIImage {
         UIGraphicsImageRenderer(size: canvasSize).image { _ in
-            let font = UIFont(name: "Jua-Regular", size: canvasSize.height * 0.72)
-                ?? .systemFont(ofSize: canvasSize.height * 0.72)
+            let resolvedFontSize = fontSize ?? canvasSize.height * 0.72
+            let font = UIFont(name: "Jua-Regular", size: resolvedFontSize)
+                ?? .systemFont(ofSize: resolvedFontSize)
             let attributed = NSAttributedString(string: text, attributes: [.font: font])
             let size = attributed.size()
             let origin = CGPoint(x: (canvasSize.width - size.width) / 2,
@@ -61,7 +141,7 @@ enum StrokeShapeMatcher {
         }
     }
 
-    private static func renderedInk(_ drawing: PKDrawing) -> UIImage {
+    private static func renderedInk(_ drawing: PKDrawing, canvasSize: CGSize) -> UIImage {
         drawing.image(from: CGRect(origin: .zero, size: canvasSize), scale: 1)
     }
 

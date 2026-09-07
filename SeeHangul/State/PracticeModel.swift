@@ -33,10 +33,15 @@ final class PracticeModel {
     static let maxHearts = 5
     private(set) var hearts = PracticeModel.maxHearts
 
-    init(album: [Word], drill: PracticeDrill = .review) {
+    init(album: [Word],
+         drill: PracticeDrill = .review,
+         includesCatalogAnswerPadding: Bool = true) {
         self.drill = drill
         var generator = SystemRandomNumberGenerator()
-        questions = Quiz.session(from: album, drill: drill, using: &generator)
+        questions = Quiz.session(from: album,
+                                 drill: drill,
+                                 includesCatalogAnswerPadding: includesCatalogAnswerPadding,
+                                 using: &generator)
         bank = questions.first?.bank ?? []
     }
 
@@ -119,8 +124,8 @@ final class PracticeModel {
     }
 
     var feedbackSubtitle: String {
-        guard !wasCorrect else { return "+\(SessionResult.xpPerCorrect) XP" }
-        return isOutOfHearts ? "Out of hearts — see you tomorrow" : "Back in tomorrow's review pile"
+        guard !wasCorrect else { return "+\(SessionResult.xpPerCorrect) XP · you scanned this one yourself" }
+        return "Back in tomorrow's review pile"
     }
 
     /// Says the question out loud. A `.listen` question has no other prompt,
@@ -172,9 +177,9 @@ final class PracticeModel {
 
     /// The learner has drawn the word and handwriting recognition has read it.
     /// One submission locks the question, like the first tap on a choice.
-    func submitWriting(reading: String) {
+    func submitWriting(reading: String, matchedGuide: Bool? = nil) {
         guard let current, current.quizKind == .write, !isAnswered else { return }
-        let correct = Quiz.matchesWriting(reading, answer: current.answer.hangul)
+        let correct = matchedGuide ?? Quiz.matchesWriting(reading, answer: current.answer.hangul)
         if !correct { loseHeart() }
         writingWasCorrect = correct
         isChecked = true
@@ -186,9 +191,9 @@ final class PracticeModel {
     /// The learner has retraced the word and handwriting recognition has read
     /// it. Scored the same way `.write` is — tracing over the real shape
     /// makes a miss less likely, but a wrong reading still costs a heart.
-    func submitTrace(reading: String) {
+    func submitTrace(reading: String, matchedGuide: Bool? = nil) {
         guard let current, current.quizKind == .trace, !isAnswered else { return }
-        let correct = Quiz.matchesWriting(reading, answer: current.answer.hangul)
+        let correct = matchedGuide ?? Quiz.matchesWriting(reading, answer: current.answer.hangul)
         if !correct { loseHeart() }
         writingWasCorrect = correct
         isChecked = true
@@ -220,12 +225,6 @@ final class PracticeModel {
         isChecked = false
         writingWasCorrect = nil
         placed = []
-
-        if isOutOfHearts {
-            isFinished = true
-            bank = []
-            return
-        }
 
         index += 1
 

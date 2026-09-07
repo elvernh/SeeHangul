@@ -17,6 +17,7 @@ struct WritingQuestionBody: View {
 
     @State private var drawing = PKDrawing()
     @State private var isReading = false
+    @State private var canvasSize = CGSize(width: 260, height: 230)
 
     private var hasInk: Bool { !drawing.strokes.isEmpty }
     private var locked: Bool { model.isAnswered }
@@ -69,22 +70,30 @@ struct WritingQuestionBody: View {
             RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .fill(Color.neutral100)
 
-            if !hasInk {
-                Text("Draw the word here")
-                    .font(AppFont.ui(13))
-                    .foregroundStyle(Color.ink.opacity(0.3))
-            }
-
             WritingCanvas(drawing: $drawing, isEnabled: !locked)
 
-            // The answer, revealed once it has been checked.
-            if locked {
-                Text(question.answer.hangul)
-                    .font(AppFont.hangul(40))
-                    .foregroundStyle(Color.ink.opacity(0.35))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(16)
+            // PencilKit is backed by a scroll view and can composite above
+            // SwiftUI siblings even with a clear background. Keep the tracing
+            // reference above it so the guide never disappears.
+            CrosshairGuide()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+
+            Text(question.answer.hangul)
+                .font(AppFont.hangul(124))
+                .foregroundStyle(Color.ink.opacity(0.24))
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+                .padding(.horizontal, 18)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { canvasSize = proxy.size }
+                    .onChange(of: proxy.size) { _, size in canvasSize = size }
             }
+            .allowsHitTesting(false)
         }
         .frame(height: 230)
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -132,10 +141,16 @@ struct WritingQuestionBody: View {
     private func check() {
         guard hasInk, !isReading, !locked else { return }
         isReading = true
+        let matchedGuide = StrokeShapeMatcher.matchesRetracing(
+            drawing,
+            guide: question.answer.hangul,
+            canvasSize: canvasSize,
+            guideFontSize: 124
+        )
         let image = rendered(drawing)
         Task { @MainActor in
             let reading = await HandwritingRecognizer.read(image)
-            model.submitWriting(reading: reading)
+            model.submitWriting(reading: reading, matchedGuide: matchedGuide)
             isReading = false
         }
     }

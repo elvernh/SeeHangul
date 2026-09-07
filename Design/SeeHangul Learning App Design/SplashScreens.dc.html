@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/organic-ad3c0fae-2220-466e-847d-5e3d1728cf40/styles.css">
+<script src="_ds/organic-ad3c0fae-2220-466e-847d-5e3d1728cf40/_ds_bundle.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600;700&family=Jua&display=swap" rel="stylesheet">
+</helmet>
+
+<div style="min-height:100%;background:var(--color-neutral-200);padding:56px 60px 90px;font-family:Figtree,system-ui,sans-serif;color:var(--color-text)">
+
+<div style="max-width:60ch">
+<div style="font:400 13px/1 Figtree,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent-700)">SeeHangul · iOS launch</div>
+<div style="height:8px"></div>
+<h1 style="font-family:'Lilita One',Georgia,serif;font-size:44px;line-height:1.04;margin:0">Animated splash</h1>
+<div style="height:10px"></div>
+<p style="margin:0;font-size:16px;line-height:1.55;color:var(--color-neutral-700);text-wrap:pretty">Four motion variants, each in light and dark. All loops run live below — Ssiat holds the center, the wordmark settles after it, and the three dots carry the wait. Pick one variant and one theme pair; the rest are alternates.</p>
+</div>
+
+<div style="height:40px"></div>
+
+<sc-for list="{{ variants }}" as="v" hint-placeholder-count="4">
+<div style="margin-bottom:64px">
+<div style="display:flex;align-items:baseline;gap:14px">
+<div style="font:400 26px/1 'Lilita One',Georgia,serif">{{ v.name }}</div>
+<div style="{{ v.pillStyle }}">{{ v.pill }}</div>
+</div>
+<div style="height:8px"></div>
+<p style="margin:0;max-width:56ch;font-size:14px;line-height:1.5;color:var(--color-neutral-700)">{{ v.desc }}</p>
+<div style="height:22px"></div>
+<div style="display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start">
+<div style="display:flex;flex-direction:column;gap:12px">
+<dc-import name="SplashMark" theme="light" motion="{{ v.id }}" w="290" h="580" hint-size="290px,580px"></dc-import>
+<div style="font:700 11px/1 Figtree,sans-serif;letter-spacing:.1em;color:var(--color-neutral-700)">LIGHT</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<dc-import name="SplashMark" theme="dark" motion="{{ v.id }}" w="290" h="580" hint-size="290px,580px"></dc-import>
+<div style="font:700 11px/1 Figtree,sans-serif;letter-spacing:.1em;color:var(--color-neutral-700)">DARK</div>
+</div>
+<div style="flex:1;min-width:280px;max-width:420px;background:var(--color-neutral-100);border-radius:26px;padding:22px 24px;box-shadow:0 4px 14px rgba(32,30,29,.07)">
+<div style="font:700 11px/1 Figtree,sans-serif;letter-spacing:.1em;color:var(--color-neutral-700)">TIMELINE</div>
+<div style="height:14px"></div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{ v.beats }}" as="b" hint-placeholder-count="4">
+<div style="display:flex;gap:14px;align-items:flex-start">
+<div style="flex:none;width:58px;font:700 12px/1.4 Figtree,sans-serif;color:var(--color-accent-700)">{{ b.t }}</div>
+<div style="font-size:13px;line-height:1.45">{{ b.what }}</div>
+</div>
+</sc-for>
+</div>
+<div style="height:18px"></div>
+<div style="height:1px;background:rgba(32,30,29,.1)"></div>
+<div style="height:16px"></div>
+<div style="font:700 11px/1 Figtree,sans-serif;letter-spacing:.1em;color:var(--color-neutral-700)">EASING</div>
+<div style="height:8px"></div>
+<div style="font:400 12.5px/1.5 ui-monospace,monospace;color:var(--color-text)">{{ v.easing }}</div>
+</div>
+</div>
+</div>
+</sc-for>
+
+<div style="background:var(--color-neutral-100);border-radius:30px;padding:30px 34px;max-width:900px;box-shadow:0 6px 18px rgba(32,30,29,.07)">
+<div style="font:400 24px/1 'Lilita One',Georgia,serif">Build notes</div>
+<div style="height:16px"></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px 30px">
+<sc-for list="{{ notes }}" as="n" hint-placeholder-count="6">
+<div>
+<div style="font:700 13px/1.3 Figtree,sans-serif">{{ n.h }}</div>
+<div style="height:6px"></div>
+<div style="font-size:13px;line-height:1.5;color:var(--color-neutral-700)">{{ n.b }}</div>
+</div>
+</sc-for>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{}">
+class Component extends DCLogic {
+  renderVals() {
+    const pill = (label, tone) => ({
+      pill: label,
+      pillStyle: { padding: '6px 12px', borderRadius: 999, font: '700 11px/1 Figtree, sans-serif',
+        background: tone === 'a' ? 'var(--color-accent-200)' : 'var(--color-accent-2-300)',
+        color: tone === 'a' ? 'var(--color-accent-700)' : 'var(--color-accent-2-800)' },
+    });
+    return {
+      variants: [
+        { id: 'sprout', name: 'Sprout', ...pill('Recommended', 'a'),
+          desc: 'The seed rises into frame while both leaves unfurl from their stems. Closest to the brand story and the calmest of the four.',
+          easing: 'cubic-bezier(0.34, 1.40, 0.50, 1) · 2.8s loop',
+          beats: [
+            { t: '0.00s', what: 'Ground only. Halo already at rest.' },
+            { t: '0.00–0.73s', what: 'Body translates up 34 px, scales 0.96 → 1.' },
+            { t: '0.20–1.23s', what: 'Right leaf unfurls from its base, overshoots to 1.08, settles. Left leaf follows ~0.2s behind.' },
+            { t: '0.84–1.62s', what: 'Wordmark and Korean tagline fade up 14 px.' },
+            { t: '1.6s+', what: 'Dots pulse on a 1.1s cycle, 0.16s stagger, until the session loads.' },
+          ] },
+        { id: 'pop', name: 'Pop', ...pill('Highest energy', 'b'),
+          desc: 'Mascot scales in with a strong overshoot and a single ring ripples outward. Reads loudest at small sizes and short launches.',
+          easing: 'cubic-bezier(0.34, 1.40, 0.50, 1) · 2.8s loop',
+          beats: [
+            { t: '0.00–1.12s', what: 'Mascot 0.3 → 1.12 → 0.96 → 1 (double settle).' },
+            { t: '0.00–1.96s', what: 'Ring expands 0.5 → 1.5, opacity 0.55 → 0.' },
+            { t: '0.84–1.62s', what: 'Wordmark fades up.' },
+            { t: 'loop', what: 'Dots continue independently.' },
+          ] },
+        { id: 'focus', name: 'Focus', ...pill('Ties to camera', 'b'),
+          desc: 'Four scan-frame corners converge on the mascot, then release — a preview of the point-and-hold gesture. Tagline letterspacing tightens as it lands.',
+          easing: 'cubic-bezier(0.34, 1.40, 0.50, 1) · 2.8s loop',
+          beats: [
+            { t: '0.00–0.84s', what: 'Corners fade in at scale 1.55 → 1.14, staggered 0.06s.' },
+            { t: '0.18–0.90s', what: 'Mascot rises into the frame.' },
+            { t: '0.84–1.74s', what: 'Corners lock at 1.0, then fade out.' },
+            { t: '0.95–1.85s', what: 'Tagline tracking 0.34em → 0.12em as it fades in.' },
+          ] },
+        { id: 'breathe', name: 'Breathe', ...pill('Quietest', 'b'),
+          desc: 'No entrance — the mascot is already there, breathing and blinking. Best if launch is near-instant and an entrance would get cut off.',
+          easing: 'ease-in-out · 3.92s loop',
+          beats: [
+            { t: 'continuous', what: 'Mascot floats −7 px and scales to 1.02 at the half-cycle.' },
+            { t: '1.65–1.92s', what: 'Eyes scale to 0.08 on Y and back — one blink per cycle.' },
+            { t: '0.84–1.62s', what: 'Wordmark fades up once.' },
+          ] },
+      ],
+      notes: [
+        { h: 'Implementation', b: 'iOS launch screens cannot animate. Ship a static LaunchScreen (ground + mascot at rest, no wordmark motion) and play the animation in the first SwiftUI view, cross-fading into Home when the session resolves.' },
+        { h: 'Duration cap', b: 'Never block on the animation. Target 2.8s for the full loop but let the app cut in at any frame — every variant is legible mid-animation.' },
+        { h: 'Light / dark grounds', b: 'Light: radial cream, --color-neutral-100 → --color-bg. Dark: --color-accent-2-800 → --color-neutral-900. Mascot fill is unchanged across both; only ink, halo and dot colors swap.' },
+        { h: 'Halo', b: 'Circle 260/320 of width, centered at 41% height. Sage 14% on light, terracotta 16% on dark.' },
+        { h: 'Type', b: 'Wordmark Lilita One at 34/320 of width. Tagline “한글을 눈으로” in Jua at 14/320. Both scale with the frame.' },
+        { h: 'Reduce Motion', b: 'When the accessibility flag is on, skip entrances entirely: render the Breathe end state with no float or blink, wordmark already visible, dots static at 60% opacity.' },
+        { h: 'Assets', b: 'Everything here is CSS geometry driven by SplashMark.dc.html (props: theme, motion, w, h, duration). Same geometry table as the app icon — reuse the Lottie/Rive rig once the illustrator draws the frames.' },
+        { h: 'Sizing', b: 'Previews are 290 × 580. Set w/h to the target device (390 × 844 for iPhone 15, 430 × 932 for Pro Max); all metrics scale off width / 320.' },
+      ],
+    };
+  }
+}
+
+</script>
+</body>
+</html>

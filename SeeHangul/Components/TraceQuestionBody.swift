@@ -19,6 +19,7 @@ struct TraceQuestionBody: View {
 
     @State private var drawing = PKDrawing()
     @State private var isChecking = false
+    @State private var canvasSize = CGSize(width: 260, height: 230)
 
     private var hasInk: Bool { !drawing.strokes.isEmpty }
     private var locked: Bool { model.isAnswered }
@@ -102,6 +103,13 @@ struct TraceQuestionBody: View {
                 .foregroundStyle(Color.ink.opacity(0.18))
 
             WritingCanvas(drawing: $drawing, isEnabled: !locked)
+
+            GeometryReader { proxy in
+                Color.clear
+                    .onAppear { canvasSize = proxy.size }
+                    .onChange(of: proxy.size) { _, size in canvasSize = size }
+            }
+            .allowsHitTesting(false)
         }
         .frame(height: 230)
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -151,10 +159,16 @@ struct TraceQuestionBody: View {
     private func check() {
         guard hasInk, !isChecking, !locked else { return }
         isChecking = true
+        let matchedGuide = StrokeShapeMatcher.matchesRetracing(
+            drawing,
+            guide: question.answer.hangul,
+            canvasSize: canvasSize,
+            guideFontSize: 84
+        )
         let image = rendered(drawing)
         Task { @MainActor in
             let reading = await HandwritingRecognizer.read(image)
-            model.submitTrace(reading: reading)
+            model.submitTrace(reading: reading, matchedGuide: matchedGuide)
             isChecking = false
         }
     }

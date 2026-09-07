@@ -71,7 +71,7 @@ final class CorrectionFlowUITests: XCTestCase {
         saveButton.tap()
 
         app.buttons["Back"].tap()
-        XCTAssertTrue(app.buttons["Home"].waitForExistence(timeout: 8),
+        XCTAssertTrue(app.buttons["Learn"].waitForExistence(timeout: 8),
                       "Closing the camera should land back on the tab bar")
         XCTAssertTrue(app.staticTexts["컵"].waitForExistence(timeout: 5),
                       "Saving should keep the corrected word")

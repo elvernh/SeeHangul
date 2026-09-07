@@ -14,7 +14,7 @@ enum AppTab: Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .home: "Home"
+        case .home: "Learn"
         case .album: "Album"
         case .practice: "Practice"
         case .me: "Me"

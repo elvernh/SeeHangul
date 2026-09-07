@@ -12,6 +12,8 @@ import SwiftUI
 struct ReviewCard: View {
     let dueCount: Int
     let totalCount: Int
+    /// Out of hearts — the card stays put but the button won't start a round.
+    var isLocked: Bool = false
     let start: () -> Void
 
     /// The fraction of the album still short of mastery.
@@ -36,7 +38,7 @@ struct ReviewCard: View {
                     .padding(.top, 5)
 
                 Button(action: start) {
-                    Text("Start review")
+                    Text(isLocked ? "Out of hearts" : "Start review")
                         .font(AppFont.ui(13, .bold))
                         .foregroundStyle(Color.sage800)
                         .padding(.horizontal, 22)
@@ -45,6 +47,7 @@ struct ReviewCard: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .disabled(isLocked)
                 .padding(.top, 12)
                 .accessibilityIdentifier("practice.review")
             }
@@ -52,6 +55,7 @@ struct ReviewCard: View {
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.sage, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .opacity(isLocked ? 0.6 : 1)
     }
 
     /// A 72pt ring with the due count punched into it.

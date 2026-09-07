@@ -26,30 +26,32 @@ struct MainTabView: View {
     /// room path — that session is about this word, not the whole album.
     @State private var focusWord: Word?
 
-    /// Practice and Word detail are focused flows: they carry their own exit.
+    /// A running quiz and Word detail are focused flows. The Practice menu is
+    /// still a tab destination, so its tab bar remains visible.
     private var showsTabBar: Bool { albumPath.isEmpty && (selection != .practice || session == nil) }
 
     var body: some View {
         Group {
             switch selection {
             case .home:
-                HomeView()
+                HomeView(onStart: { drill, word in
+                    session = drill
+                    focusWord = word
+                    selection = .practice
+                })
             case .album:
                 AlbumView(path: $albumPath, onPractice: openPractice)
             case .practice:
                 Group {
-                    if let level = session {
-                        PracticeView(drill: level,
+                    if let drill = session {
+                        PracticeView(drill: drill,
                                      focusWord: focusWord,
                                      onClose: { session = nil; focusWord = nil },
-                                     onFinish: finish)
+                                     onFinish: finish,
+                                     onScan: onOpenCamera)
                             .transition(.opacity)
                     } else {
                         PracticeMenuView(onPick: { session = $0; focusWord = nil },
-                                         onPickWord: { word in
-                                             session = .review
-                                             focusWord = word
-                                         },
                                          onScan: onOpenCamera)
                             .transition(.opacity)
                     }

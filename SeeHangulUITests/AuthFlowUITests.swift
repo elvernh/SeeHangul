@@ -12,7 +12,7 @@ final class AuthFlowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func testSigningInLandsAReturningLearnerOnHome() throws {
+    func testSigningInLandsAReturningLearnerOnLearn() throws {
         let app = launchFresh()
 
         XCTAssertTrue(app.staticTexts["Welcome back"].waitForExistence(timeout: 15),
@@ -30,7 +30,7 @@ final class AuthFlowUITests: XCTestCase {
         signIn.tap()
 
         XCTAssertTrue(app.buttons["Scan"].waitForExistence(timeout: 15),
-                      "Signing in should skip onboarding and land on Home")
+                      "Signing in should skip onboarding and land on Learn")
     }
 
     func testRegisteringStartsAtOnboarding() throws {

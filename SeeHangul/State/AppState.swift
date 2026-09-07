@@ -22,6 +22,8 @@ final class AppState {
     /// 0–`dailyGoal`: the daily goal ring and the streak's safety.
     private(set) var todayCount: Int = 0
     private(set) var xp: Int = 0
+    /// Derived level: 100 XP per level, minimum level 1.
+    var level: Int { max(1, xp / 100 + 1) }
     /// Both are measured from the days the learner actually scanned — see
     /// `Streak`. Zero until there is a day behind them.
     var streakDays: Int = 0
@@ -32,6 +34,10 @@ final class AppState {
     /// Practice sessions finished in the last seven days — the practice page's
     /// activity strip.
     private(set) var sessionsThisWeek: Int = 0
+    /// Practice lives derived from recent mistakes; they refill over time.
+    private(set) var hearts: Int = Hearts.maxHearts
+    private(set) var heartsRefillAt: Date?
+    var canStartPractice: Bool { hearts > 0 }
     /// `Word.Room` raw values whose sticker has already been celebrated.
     private(set) var acknowledgedStickers: [String] = []
     /// The scan the learner is still deciding about. Held only so the detail
@@ -151,6 +157,8 @@ final class AppState {
         correctAnswers = snapshot.correctAnswers
         sessionsThisWeek = snapshot.sessionsThisWeek
         acknowledgedStickers = snapshot.acknowledgedStickers
+        hearts = snapshot.hearts
+        heartsRefillAt = snapshot.heartsRefillAt
     }
 
     /// Settings are per learner too — one learner turning romanization off does
@@ -214,6 +222,10 @@ final class AppState {
 
         store.recordSession(levelKey: session.levelKey,
                             answers: answers.map(AnswerRecord.init))
+
+        let heartMeasure = store.hearts()
+        hearts = heartMeasure.current
+        heartsRefillAt = heartMeasure.nextRefillAt
 
         if let sticker = session.sticker, !acknowledgedStickers.contains(sticker.room) {
             acknowledgedStickers.append(sticker.room)

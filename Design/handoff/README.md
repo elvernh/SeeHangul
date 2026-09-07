@@ -1,9 +1,9 @@
 # Handoff: SeeHangul — iOS app (SwiftUI)
 
 ## Overview
-SeeHangul teaches Korean vocabulary by pointing a phone camera at everyday objects. The camera names the object in Hangul, the word is saved to a personal album, and practice sessions quiz the learner only on words they scanned themselves. Audience: 18–25, mixed Korean level (most know little or no Hangul). Gamification is deliberately limited to **streaks and XP** — no hearts, no leaderboards.
+SeeHangul teaches Korean vocabulary by pointing a phone camera at everyday objects. The camera names the object in Hangul, the word is saved to a personal album, and practice sessions quiz the learner only on words they scanned themselves. Audience: 18–25, mixed Korean level (most know little or no Hangul). Progress uses **streaks, hearts and XP**; there are no leaderboards.
 
-Thirteen screens are designed: Sign in, Register, Onboarding 1–3, Home (daily streak), Camera scanning, Scan result card, Album (object dictionary), Word detail, Practice quiz, Results/XP reward, Profile & stats. Plus a mascot (씨앗 / "Ssiat") with six expressions and five animation loops, and a logo system.
+The primary tabs are Learn, Album, Scan, Practice and Me. Learn owns the room path and today's review; Practice owns flashcards and focused games. The quiz and results remain focused flows outside the tab bar.
 
 ## About the design files
 The files in this bundle are **design references written in HTML/CSS** — interactive prototypes that show intended look, motion and behavior. They are **not production code to port line by line**. The task is to rebuild these screens natively in SwiftUI, using the app's own patterns. Where this README gives a pixel value, it is the intended value; where SwiftUI has a better-fitting idiom (e.g. `Capsule()` instead of `border-radius: 999px`), use the idiom.
@@ -130,16 +130,21 @@ Layout, top to bottom, 26pt side gutter:
 4. Reminder card: `neutral-100`, radius 24, 64pt mascot (`sleepy` / `breathe`), "Evening nudge" + "One reminder at 8pm if you haven't scanned", and a switch (52×30 capsule track, `accent-2` on / `text` 14% off, 24pt `bg` knob, 0.2s). Default on.
 5. Primary capsule "Start learning" → Home. Request notification permission only if the nudge is on.
 
-### 2. Home / daily streak (`2a`, Home tab)
-Scrolling column on `bg`; bottom tab bar pinned.
-1. Header row: kicker "TUESDAY · DAY 12" (Figtree 600 12, `text` 45%, tracking .06em); title "안녕, Mira" (Caprasimo 32/1.1 — mixed script, Jua renders the Hangul); 46pt circular avatar (photo placeholder) right-aligned.
-2. **Daily goal card** — `neutral-100`, radius 28, padding 22, row layout, gap 20:
-   - Progress ring: 96pt circle, conic gradient `accent` for the completed fraction, `text` at 10% for the rest, with a 74pt `neutral-100` circle punched out. Inside: "n/5" Caprasimo 24 in `accent`, and "TODAY" Figtree 600 9 tracking .08em.
-   - Title "Daily goal" (Caprasimo 20) → "Daily goal done" at 5/5. Body: "3 more objects and today counts. Takes about two minutes." → at 5/5: "Streak locked in. Anything else today is bonus XP."
-3. **Stat row**, two equal cards, gap 12: streak card in `accent-2` (number Caprasimo 26 in `bg`, label "day streak"); XP card in `neutral-100` (number = XP, label "XP · level 4").
-4. **Due for review** header row: title Caprasimo 20 + a non-interactive count "3 words" (Figtree 600 12 at 45%). There is deliberately **no** scan card and **no** "Practice →" link on this screen — see the navigation rules below.
-6. Horizontal rail of due words: 104pt cards, `neutral-100`, radius 22, 74pt photo placeholder, Hangul Jua 19, gloss Figtree 500 11. Tap → Word detail.
-7. **Nap card**: dashed 2pt border in `text` 16%, radius 26, 72pt mascot (`sleepy`, `breathe`) + copy "Ssiat naps if you skip a day. Streaks keep it awake."
+### 2. Learn (`2a`, Learn tab)
+Scrolling progression path on `bg`; bottom tab bar pinned.
+1. **Status strip**: streak, hearts, XP and today's scan goal in one compact row. Hearts refill after recent mistakes cool down.
+2. **Today's review**: `accent-2` card, radius 28. A 72pt progress ring carries the due count; copy explains that fading scanned words take about two minutes; the light capsule starts a three-question review.
+3. **Room section header**: sticky `accent` card, radius 26, with `SECTION n · KITCHEN`, the room-set title and a dark translucent progress pill.
+4. **Learning path**: a winding vertical rail. Completed nodes are sage with checkmarks, the single live node is 84pt `accent` with an inset light ring, and future nodes are muted. Each icon names the drill it launches. A room boss closes the path.
+5. Empty state: Ssiat introduces the path and explains that the first scanned object creates the first lesson.
+
+### 2b. Practice (`2a`, Practice tab)
+Scrolling column on `bg`; bottom tab bar pinned until a game starts.
+1. Title "Practice" (Lilita One 30) and subtitle "Flashcards and games built from the n words in your album."
+2. **Flashcard**: `neutral-100`, radius 30, minimum height 268, soft card shadow. Front shows `FLASHCARD · n DUE`, Hangul at Jua 76 and scan context. Tap flips to `MEANING`, an English gloss, and the example sentence. Two 7pt dots communicate the face.
+3. Two capsule actions: "Still learning" on a quiet ink tint and "Got it" on sage. Either advances to the next album word.
+4. **Other drills**: exactly three rows in the current design — Listen and pick, Build the block, and the room boss. Open rows use `neutral-100`; locked rows are transparent with a 2pt inset border and show how many words remain.
+5. Empty state: Ssiat and a primary "Scan an object" action.
 
 ### 3. Camera scanning (`2a` Scan, `3b` third frame)
 Full-bleed dark screen. **Point-and-hold** is the capture gesture.
@@ -201,20 +206,20 @@ Full-bleed `accent` screen, centered column, 32pt gutter.
 - Stickers: wrapping row of 62pt circles cycling `accent` / `accent-2` / `text` / `accent-200` grounds with a Hangul glyph, plus a dashed "3 left" slot.
 - Settings: "Show romanization" row — `neutral-100` card, radius 24, title Figtree 700 14, sub "Turn it off once Hangul feels comfortable", and a switch (track 52×30 capsule, `accent-2` when on, `text` 14% when off; 24pt `bg` knob, 0.2s ease). Shares state with the camera pill.
 
-### Tab bar (Home, Album, Scan, Practice, Me)
+### Tab bar (Learn, Album, Scan, Practice, Me)
 `neutral-100` ground, 1pt top hairline `text` 7%, 14/26/8 padding. Four 20pt outline glyphs at stroke 2.75 (square, circle, rotated square, filled circle) with Figtree 700 10 labels; active `accent`, inactive `text` 35%. The center **Scan** item is a 64pt `accent` circle raised 30pt above the bar with a 26pt ring inside and a warm shadow.
 
-Bar is present on **Home, Album, Profile and Camera**; hidden on Practice, Results and Word detail (focused flows with their own exit), and on Sign in / Register / Onboarding.
+Bar is present on **Learn, Album, the Practice menu, Profile and Camera**; hidden during a quiz/game, on Results and Word detail, and on Sign in / Register / Onboarding.
 
 On Camera the bar switches to its dark variant: `text` at 82% with a 16pt backdrop blur, 1pt top hairline in `bg` at 12%, inactive labels `bg` at 45%, Scan lit in `accent`. It overlays the feed rather than taking layout space.
 
 ### Navigation rules (no redundant doors)
 These are requirements, not styling notes:
-1. **One entry point per action.** Anything reachable from the tab bar must not also appear as a card or link on the page underneath it. That is why Home has no scan card and no practice link.
-2. **Where a shortcut carried information, keep the information and drop the link.** "Practice 3 →" became "3 words".
+1. **Learn owns progression; Practice owns repetition.** Today's review and room nodes live on Learn. Flashcards and the three game rows live on Practice.
+2. **One entry point per action.** The raised Scan item remains the only persistent camera entry point.
 3. **No back button where a tab bar exists.** Camera relies on the bar; only the modal-ish flows (Practice, Results, Word detail, Register) get an explicit close or back control.
 4. **A duplicated control is allowed only when it is a live control, not navigation.** The romanization toggle appears on Camera and in Profile because a learner needs it mid-scan; both write the same setting.
-5. **State displays are not navigation.** The Ssiat nap card on Home stays: it reports the mascot's state and is not a link.
+5. **Focused flows hide tabs.** Starting a review, path node or practice game enters the quiz flow with its own close control.
 
 ---
 
@@ -260,7 +265,7 @@ Deliverables still needed: vector versions of the chosen mark, App Store icon at
 Per-session and persisted state used by the prototype (SwiftData or equivalent):
 
 - `screen` / navigation: sign in ⇄ register → onboarding 1 → 2 → 3 → home → camera → (result sheet) → album → detail → practice → results → profile.
-- `isAuthenticated`, `hasCompletedOnboarding` — decide the launch screen; returning users land on Home.
+- `isAuthenticated`, `hasCompletedOnboarding` — decide the launch screen; returning users land on Learn.
 - `dailyGoal: Int` (3 / 5 / 8, default 5) — set in Onboarding 3, editable in Profile; drives the goal ring denominator and streak safety.
 - `eveningNudgeEnabled: Bool` (default true) — one local notification at 20:00 when `todayCount < dailyGoal`.
 - `savedWords: [Word]` — album membership drives quiz content, album count, and "Already saved".

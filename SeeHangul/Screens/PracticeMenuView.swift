@@ -2,9 +2,8 @@
 //  PracticeMenuView.swift
 //  SeeHangul
 //
-//  Screen 10 — the practice menu. One loud card for today's review, the
-//  winding path through the room the learner is working on, and the drills
-//  that ask one kind of question each.
+//  The latest Practice tab: one tactile flashcard built from the learner's
+//  album, followed by the focused game formats.
 //
 
 import SwiftUI
@@ -13,14 +12,22 @@ struct PracticeMenuView: View {
     @Environment(AppState.self) private var album
 
     var onPick: (PracticeDrill) -> Void = { _ in }
-    /// A path node named its own word — the mixed review that follows should
-    /// be about that word, not every word in the album.
-    var onPickWord: (Word) -> Void = { _ in }
     var onScan: () -> Void = {}
 
+    @State private var isFlipped = false
+    @State private var cardIndex = 0
+    @State private var isShufflingCard = false
+    @State private var isBehindDeck = false
+
     private var words: [Word] { album.savedWords }
-    /// Every room the learner has words in, the one they are working through first.
-    private var rooms: [Word.Room] { PracticePath.rooms(in: words) }
+    private var cardWord: Word? {
+        guard !words.isEmpty else { return nil }
+        return words[cardIndex % words.count]
+    }
+    private var nextCardWord: Word? {
+        guard !words.isEmpty else { return nil }
+        return words[(cardIndex + 1) % words.count]
+    }
 
     var body: some View {
         Group {
@@ -30,90 +37,191 @@ struct PracticeMenuView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         header
-                            .padding(.horizontal, 22)
-
-                        PracticeStatsStrip(accuracy: album.quizAccuracy,
-                                           sessionsThisWeek: album.sessionsThisWeek,
-                                           streakDays: album.streakDays)
-                            .padding(.horizontal, 22)
-                            .padding(.top, 16)
-
-                        ReviewCard(dueCount: PracticePath.dueCount(in: words),
-                                   totalCount: words.count) {
-                            onPick(.review)
-                        }
-                        .padding(.horizontal, 22)
-                        .padding(.top, 18)
-
-                        ForEach(rooms, id: \.self) { room in
-                            roomSection(room)
-                        }
-
+                        flashcard.padding(.top, 20)
+                        flashcardActions.padding(.top, 12)
                         drillsSection
-                            .padding(.top, 24)
-
-                        Color.clear.frame(height: 26)
+                            .padding(.top, 28)
+                            .padding(.bottom, 30)
                     }
+                    .padding(.horizontal, 22)
                 }
+                .scrollIndicators(.hidden)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.bg.ignoresSafeArea())
     }
 
-    // MARK: - Header
-
     private var header: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 9) {
             Text("Practice")
                 .font(AppFont.display(30))
                 .foregroundStyle(Color.ink)
-            Text(subtitle)
+            Text("Flashcards and games built from the \(words.count) words in your album.")
                 .font(AppFont.ui(13, .medium))
                 .foregroundStyle(Color.ink.opacity(0.52))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 8)
+        .safeAreaPadding(.top, 20)
     }
 
-    private var subtitle: String {
-        let collected = words.count == 1 ? "1 word collected" : "\(words.count) words collected"
-        return "\(collected) · \(PracticePath.dueCount(in: words)) due today"
-    }
+    private var flashcard: some View {
+        Button {
+            withAnimation(.spring(response: 0.48, dampingFraction: 0.82)) {
+                isFlipped.toggle()
+            }
+        } label: {
+            ZStack(alignment: .top) {
+                cardLayer(offset: 14, scale: 0.93, opacity: 0.48)
 
-    // MARK: - The room path
+                flashcardFace(flipped: false, word: nextCardWord)
+                    .scaleEffect(x: isShufflingCard ? 1 : 0.965,
+                                 y: 1,
+                                 anchor: .top)
+                    .offset(y: isShufflingCard ? 0 : 7)
+                    .zIndex(0)
 
-    @ViewBuilder
-    private func roomSection(_ room: Word.Room) -> some View {
-        let progress = PracticePath.progress(in: words, room: room)
+                ZStack {
+                    flashcardFace(flipped: false, word: cardWord)
+                        .opacity(isFlipped ? 0 : 1)
 
-        HStack(alignment: .firstTextBaseline) {
-            Text("\(room.label) set")
-                .font(AppFont.display(20))
-                .foregroundStyle(Color.ink)
-            Spacer(minLength: 12)
-            Text("\(progress.done) OF \(progress.total) DONE")
-                .font(AppFont.ui(11, .bold))
-                .tracking(0.9)
-                .foregroundStyle(Color.ink.opacity(0.45))
+                    flashcardFace(flipped: true, word: cardWord)
+                        .rotation3DEffect(.degrees(180), axis: (x: 0, y: 1, z: 0))
+                        .opacity(isFlipped ? 1 : 0)
+                }
+                .rotation3DEffect(.degrees(isFlipped ? 180 : 0),
+                                  axis: (x: 0, y: 1, z: 0),
+                                  perspective: 0.65)
+                .rotationEffect(.degrees(isShufflingCard ? (isBehindDeck ? -1.5 : 3) : 0))
+                .offset(x: isShufflingCard && !isBehindDeck ? 44 : 0,
+                        y: isShufflingCard ? (isBehindDeck ? 14 : 5) : 0)
+                .zIndex(isBehindDeck ? -1 : 1)
+            }
+            .padding(.bottom, 14)
+            .contentShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         }
-        .padding(.horizontal, 22)
-        .padding(.top, 26)
+        .buttonStyle(.plain)
+        .disabled(isShufflingCard)
+        .accessibilityLabel(isFlipped ? "Meaning: \(cardWord?.gloss ?? "")" : "Flashcard: \(cardWord?.hangul ?? "")")
+        .accessibilityHint("Double tap to flip")
+    }
 
-        PracticePathRail(nodes: PracticePath.nodes(in: words, room: room)) { node in
-            // A word node runs the mixed review, scoped to that word; the
-            // capstone runs the room boss.
-            if let word = node.word {
-                onPickWord(word)
-            } else {
-                onPick(.boss)
+    private func cardLayer(offset: CGFloat, scale: CGFloat, opacity: Double) -> some View {
+        RoundedRectangle(cornerRadius: 30, style: .continuous)
+            .fill(Color.neutral100.opacity(opacity))
+            .overlay {
+                RoundedRectangle(cornerRadius: 30, style: .continuous)
+                    .strokeBorder(Color.ink.opacity(0.06), lineWidth: 1)
+            }
+            .frame(maxWidth: .infinity, minHeight: 268)
+            .scaleEffect(x: scale, y: 1, anchor: .top)
+            .offset(y: offset)
+    }
+
+    private func flashcardFace(flipped: Bool, word: Word?) -> some View {
+        VStack(spacing: 14) {
+            Text(flipped ? "MEANING" : "FLASHCARD · \(PracticePath.dueCount(in: words)) DUE")
+                .font(AppFont.ui(10, .semibold))
+                .tracking(1.1)
+                .foregroundStyle(Color.ink.opacity(0.4))
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Spacer(minLength: 0)
+
+            if let word {
+                Text(flipped ? word.gloss.lowercased() : word.hangul)
+                    .font(flipped ? AppFont.display(40) : AppFont.hangul(76))
+                    .foregroundStyle(Color.ink)
+
+                Text(flipped ? sentence(for: word) : scanContext(for: word))
+                    .font(AppFont.ui(13))
+                    .lineSpacing(4)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(Color.ink.opacity(0.5))
+                    .frame(maxWidth: 250)
+            }
+
+            Spacer(minLength: 0)
+
+            HStack {
+                Text(flipped ? "Tap to flip back" : "Tap to reveal")
+                    .font(AppFont.ui(11, .semibold))
+                    .foregroundStyle(Color.ink.opacity(0.38))
+                Spacer()
+                HStack(spacing: 5) {
+                    dot(active: !flipped)
+                    dot(active: flipped)
+                }
             }
         }
         .padding(.horizontal, 22)
-        .padding(.top, 16)
+        .padding(.vertical, 20)
+        .frame(maxWidth: .infinity, minHeight: 268)
+        .background(Color.neutral100, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .cardShadow()
     }
 
-    // MARK: - Other drills
+    private func dot(active: Bool) -> some View {
+        Circle()
+            .fill(active ? Color.brand : Color.ink.opacity(0.18))
+            .frame(width: 7, height: 7)
+    }
+
+    private var flashcardActions: some View {
+        HStack(spacing: 10) {
+            flashcardButton("Still learning",
+                            foreground: .ink,
+                            background: Color.ink.opacity(0.07),
+                            action: nextCard)
+            flashcardButton("Got it",
+                            foreground: .bg,
+                            background: .sage,
+                            action: returnCardToStack)
+        }
+    }
+
+    private func flashcardButton(_ title: String,
+                                 foreground: Color,
+                                 background: Color,
+                                 action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(AppFont.ui(13, .bold))
+                .foregroundStyle(foreground)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 15)
+                .background(background, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(isShufflingCard)
+    }
+
+    private func nextCard() {
+        withAnimation(.easeInOut(duration: 0.2)) {
+            isFlipped = false
+            cardIndex = (cardIndex + 1) % words.count
+        }
+    }
+
+    private func returnCardToStack() {
+        guard !isShufflingCard else { return }
+
+        withAnimation(.easeInOut(duration: 0.18)) {
+            isFlipped = false
+            isShufflingCard = true
+        }
+
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(180))
+            withAnimation(.spring(response: 0.34, dampingFraction: 0.88)) {
+                isBehindDeck = true
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+            cardIndex = (cardIndex + 1) % words.count
+            isShufflingCard = false
+            isBehindDeck = false
+        }
+    }
 
     private var drillsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -122,45 +230,47 @@ struct PracticeMenuView: View {
                 .foregroundStyle(Color.ink)
 
             VStack(spacing: 10) {
-                ForEach(PracticeDrill.drills) { drill in
+                ForEach([PracticeDrill.listen, .syllable, .boss]) { drill in
                     DrillRow(drill: drill,
-                             isUnlocked: drill.isUnlocked(in: words),
+                             isUnlocked: drill.isUnlocked(in: words) && album.canStartPractice,
                              badge: badge(for: drill)) {
                         onPick(drill)
                     }
                 }
             }
         }
-        .padding(.horizontal, 22)
     }
 
-    /// An open drill advertises its XP; a locked one says what it is waiting for.
     private func badge(for drill: PracticeDrill) -> String {
-        guard !drill.isUnlocked(in: words) else { return drill.reward }
-        return "\(drill.wordsNeeded(in: words)) left"
+        guard drill.isUnlocked(in: words) else { return "\(drill.wordsNeeded(in: words)) left" }
+        guard album.canStartPractice else { return "Out of hearts" }
+        return drill.reward
     }
 
-    // MARK: - Empty
+    private func scanContext(for word: Word) -> String {
+        guard let date = word.scannedAt else { return "Scanned in your \(word.room.label.lowercased())." }
+        return "Scanned in your \(word.room.label.lowercased()) on \(date.formatted(.dateTime.weekday(.wide)))."
+    }
+
+    private func sentence(for word: Word) -> String {
+        "\(word.sentence.korean) — \(word.sentence.english.lowercased())"
+    }
 
     private var emptyState: some View {
         VStack(spacing: 0) {
             Spacer()
-
             Mascot(expression: .curious, loop: .breathe, size: 140)
-
             Text("Nothing to practise yet")
                 .font(AppFont.display(26))
                 .foregroundStyle(Color.ink)
                 .padding(.top, 22)
-
-            Text("Scan something first — the quiz only asks about words you found yourself.")
+            Text("Scan something first — your flashcards only use words you found yourself.")
                 .font(AppFont.ui(14))
                 .lineSpacing(5)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(Color.ink.opacity(0.55))
                 .frame(maxWidth: 280)
                 .padding(.top, 10)
-
             Button(action: onScan) {
                 Text("Scan an object")
                     .font(AppFont.ui(15, .bold))
@@ -171,7 +281,6 @@ struct PracticeMenuView: View {
             .buttonStyle(PrimaryCapsuleButtonStyle())
             .padding(.horizontal, 24)
             .padding(.top, 26)
-
             Spacer()
             Spacer()
         }

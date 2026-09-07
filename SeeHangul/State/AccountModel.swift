@@ -3,7 +3,7 @@
 //  SeeHangul
 //
 //  Who is signed in and how far through the first run they got. These two
-//  flags decide the launch screen: returning users land on Home.
+//  flags decide the launch screen: returning users land on Learn.
 //
 //  Two kinds of thing live here, and they are stored differently. The session —
 //  which account this device last used — is device-wide. Everything that is
@@ -139,7 +139,7 @@ final class AccountModel {
     /// The screens validate before calling this.
     ///
     /// Signing in means a returning learner, so onboarding is skipped — they
-    /// land on Home, as the prototype does.
+    /// land on Learn, as the prototype does.
     func signIn(email: String) {
         let address = email.trimmingCharacters(in: .whitespaces)
         self.email = address
@@ -210,7 +210,7 @@ final class AccountModel {
 
     /// Signing out ends the session, not the device's memory of who was here:
     /// the provider identity and the onboarding flag stay, so the same account
-    /// coming back lands on Home.
+    /// coming back lands on Learn.
     ///
     /// The scope goes, though. An album on screen with nobody signed in is
     /// somebody's album shown to whoever picks the phone up next.

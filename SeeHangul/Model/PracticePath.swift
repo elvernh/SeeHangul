@@ -25,6 +25,10 @@ struct PracticePathNode: Identifiable {
     /// the room boss. A word earns one node per mastery step, so a room with one
     /// word still has a path to climb.
     let level: Int
+    /// What tapping this node actually runs. `glyph` is drawn from this (a
+    /// cleared level's tick aside), so the icon can never promise a drill the
+    /// tap doesn't deliver.
+    let drill: PracticeDrill
     let caption: String
     let glyph: String
     let state: State
@@ -57,16 +61,11 @@ enum PracticePath {
         min(total, word.masteryLevel * total / Word.maxMastery)
     }
 
-    /// SF Symbols the nodes cycle through down the path, so a long climb does
-    /// not read as one icon repeated. Order is arbitrary — they only differ.
-    static let levelGlyphs = [
-        "character.book.closed.fill",
-        "ear.fill",
-        "pencil",
-        "text.bubble.fill",
-        "book.fill",
-        "leaf.fill",
-    ]
+    /// What each level in a word's climb actually runs, cycling — a mostly
+    /// mixed-review path with a themed check dropped in here and there. The
+    /// node's icon is this drill's own, so tapping a pencil-marked level
+    /// really does open a writing drill, not the everyday review.
+    static let levelDrills: [PracticeDrill] = [.review, .listen, .syllable, .trace, .spell, .write]
 
     /// The room the learner is working through: the one they have most of and
     /// have not finished. A learner who has finished everything keeps working
@@ -108,13 +107,12 @@ enum PracticePath {
         return [focus].compactMap { $0 } + rest
     }
 
-    /// The room the boss is fought in: the biggest room the learner has
-    /// actually finished. Deliberately not `focusRoom` — that one skips
-    /// finished rooms, because the path is about the room still being filled,
-    /// and the boss is about the one that is done.
+    /// The room the boss is fought in: the learner's biggest room. The visual
+    /// path keeps its own capstone locked until a room is full and mastered,
+    /// but the Practice-menu boss is available as soon as there is material to
+    /// test, so it is never a hidden or empty destination.
     static func bossRoom(in words: [Word]) -> Word.Room? {
         let byRoom = Dictionary(grouping: words, by: \.room)
-            .filter { $0.value.count >= AlbumSummary.wordsPerSticker }
         guard !byRoom.isEmpty else { return nil }
 
         return byRoom
@@ -151,11 +149,15 @@ enum PracticePath {
                     state = .locked
                 }
 
+                let drill = levelDrills[(level - 1) % levelDrills.count]
                 nodes.append(PracticePathNode(
                     word: word,
                     level: level,
-                    caption: level == 1 ? word.gloss : "\(word.gloss), level \(level)",
-                    glyph: state == .done ? "checkmark" : levelGlyphs[nodes.count % levelGlyphs.count],
+                    drill: drill,
+                    caption: drill == .review
+                        ? (level == 1 ? word.gloss : "\(word.gloss), level \(level)")
+                        : "\(word.gloss) — \(drill.title)",
+                    glyph: state == .done ? "checkmark" : drill.pathGlyph,
                     state: state,
                     offset: offsets[nodes.count % offsets.count]
                 ))
@@ -171,6 +173,7 @@ enum PracticePath {
         nodes.append(PracticePathNode(
             word: nil,
             level: 0,
+            drill: .boss,
             caption: "Room boss",
             glyph: bossOpen ? "crown.fill" : "crown",
             state: bossOpen ? .now : .locked,

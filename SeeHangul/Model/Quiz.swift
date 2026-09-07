@@ -108,7 +108,7 @@ struct QuizQuestion: Identifiable {
         case build(tokens: [String], bank: [String])
         /// One syllable of the word, spelled from its jamo. `tokens` is the
         /// right order; `bank` is padded with letters that do not belong.
-        case syllable(block: String, tokens: [String], bank: [String])
+        case syllable(block: String, blockIndex: Int, tokens: [String], bank: [String])
         /// The learner draws the word; handwriting recognition scores it. The
         /// answer is `QuizQuestion.answer.hangul` — nothing extra is carried.
         case write
@@ -155,7 +155,7 @@ struct QuizQuestion: Identifiable {
     var tokens: [String] {
         switch kind {
         case .build(let tokens, _): tokens
-        case .syllable(_, let tokens, _): tokens
+        case .syllable(_, _, let tokens, _): tokens
         default: []
         }
     }
@@ -163,7 +163,7 @@ struct QuizQuestion: Identifiable {
     var bank: [String] {
         switch kind {
         case .build(_, let bank): bank
-        case .syllable(_, _, let bank): bank
+        case .syllable(_, _, _, let bank): bank
         default: []
         }
     }
@@ -177,10 +177,17 @@ struct QuizQuestion: Identifiable {
     /// The syllable being spelled, for `.syllable` and `.spell`.
     var block: String? {
         switch kind {
-        case .syllable(let block, _, _): block
+        case .syllable(let block, _, _, _): block
         case .spell(let block, _): block
         default: nil
         }
+    }
+
+    /// Position of the selected syllable in the full word. This matters for
+    /// repeated blocks such as the two 나 characters in 바나나.
+    var blockIndex: Int? {
+        if case .syllable(_, let blockIndex, _, _) = kind { return blockIndex }
+        return nil
     }
 
     /// The letters to draw, in order, before the whole block — `.spell` only.
@@ -189,14 +196,13 @@ struct QuizQuestion: Identifiable {
         return []
     }
 
-    /// What the audio button says. A listening question reads the word and then
-    /// its sentence, so the ear gets it alone and in context; the other
-    /// sentence kinds read the sentence; everything else reads the word.
+    /// What the audio button says. A listening question plays its full sentence
+    /// without isolating the answer first; the other sentence kinds also read
+    /// the sentence, and everything else reads the word.
     var spokenText: String {
         switch quizKind {
         case .listen:
-            let sentence = answer.sentence.korean
-            return sentence.contains(answer.hangul) ? "\(answer.hangul). \(sentence)" : answer.hangul
+            return answer.sentence.korean
         case .build, .blank:
             return answer.sentence.korean
         default:
@@ -226,6 +232,7 @@ enum Quiz {
     static func session(from album: [Word],
                         drill: PracticeDrill = .review,
                         catalog: [Word] = WordCatalog.allWords,
+                        includesCatalogAnswerPadding: Bool = true,
                         using generator: inout some RandomNumberGenerator) -> [QuizQuestion] {
         // The boss draws from one room; everything else from the whole album.
         let pool = drill.subjects(in: album)
@@ -245,7 +252,7 @@ enum Quiz {
         // words from the same rooms the learner is collecting — the section the
         // round belongs to — and only spill into other rooms if that section
         // cannot supply enough.
-        if ordered.count < target {
+        if includesCatalogAnswerPadding, ordered.count < target {
             let owned = Set(ordered.map(\.hangul))
             let rooms = Set(pool.map(\.room))
             let pickable = catalog
@@ -409,13 +416,16 @@ enum Quiz {
                                        using generator: inout some RandomNumberGenerator) -> QuizQuestion {
         let options = options(for: word, album: album, catalog: catalog, using: &generator)
         return QuizQuestion(answer: word,
-                            prompt: choicePrompt(for: word, options: options),
+                            prompt: choicePrompt(for: word, options: options, using: &generator),
                             kind: .choice(options: options))
     }
 
-    private static func choicePrompt(for word: Word, options: [Word]) -> String {
+    private static func choicePrompt(for word: Word,
+                                     options: [Word],
+                                     using generator: inout some RandomNumberGenerator) -> String {
         if options.allSatisfy({ $0.room == word.room }) { return "From your \(word.room.label) set." }
-        return "Name this one."
+        let prompts = ["Which one did you scan?", "Name this one."]
+        return prompts.randomElement(using: &generator) ?? "Name this one."
     }
 
     /// `nil` when the sentence is a single token — there is nothing to arrange.
@@ -473,7 +483,10 @@ enum Quiz {
 
         return QuizQuestion(answer: word,
                             prompt: "Build the block.",
-                            kind: .syllable(block: target.glyph, tokens: correct, bank: bank))
+                            kind: .syllable(block: target.glyph,
+                                            blockIndex: target.index,
+                                            tokens: correct,
+                                            bank: bank))
     }
 
     /// One block of the word, drawn letter by letter. `nil` when no syllable

@@ -166,6 +166,21 @@ struct LearnerStoreTests {
         store.reset()
     }
 
+    /// A wrong answer costs a heart straight away, and `hearts()` reads it
+    /// back without needing the whole album reloaded — same shape as `streak()`.
+    @Test func aWrongAnswerCostsAHeart() throws {
+        let store = LearnerStore(scope: scope())
+        store.save(word("컵"), photoRef: nil, goal: 5)
+
+        store.recordSession(levelKey: PracticeDrill.review.rawValue,
+                            answers: [AnswerRecord(wordKey: "컵", kindKey: "choice", wasCorrect: true),
+                                      AnswerRecord(wordKey: "컵", kindKey: "choice", wasCorrect: false)])
+
+        #expect(store.hearts().current == Hearts.maxHearts - 1)
+        #expect(store.load().hearts == Hearts.maxHearts - 1)
+        store.reset()
+    }
+
     /// The store must not know what a question type is — a kind it has never
     /// heard of is recorded verbatim, which is what lets the quiz be revised
     /// without a migration.

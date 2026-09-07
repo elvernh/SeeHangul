@@ -6,10 +6,8 @@
 //  flow: no tab bar, one close control, and the session is discarded if it is
 //  left early.
 //
-//  Eight kinds of question share this screen. Four end in a row of words to
-//  pick from and differ only in what stands above them — an icon, a sentence
-//  with a gap, the audio buttons, or Ssiat holding up the meaning; two hand
-//  the learner tiles instead; two hand them a pen.
+//  Four kinds end in a row of words to pick. Review is photo-led: the learner
+//  recognises their own capture without being given the word in advance.
 //
 
 import SwiftUI
@@ -18,29 +16,39 @@ struct PracticeView: View {
     @Environment(AppState.self) private var album
 
     var drill: PracticeDrill = .review
-    /// Set when the session was raised from one word's node on the room path
-    /// — the session draws from that word's room rather than the whole
-    /// album, so a different node gives a different round. Scoping to the
-    /// room rather than the single word keeps the round-to-round variety a
-    /// plain review has — a lone focus word would else lead off every round.
-    /// `nil` runs the drill over every saved word, as the menu's other entry
-    /// points do.
     var focusWord: Word? = nil
     var onClose: () -> Void = {}
     var onFinish: (SessionResult, [QuizAnswer]) -> Void = { _, _ in }
+    var onScan: () -> Void = {}
 
     @State private var model: PracticeModel?
-    /// Holds the splash-style loader over the session for a beat as it opens.
     @State private var isPreparing = true
 
+    /// The room-scoped source list before a review limits itself to words with
+    /// a capture that can actually be rendered.
+    private var scopedWords: [Word] {
+        focusWord.map { word in album.savedWords.filter { $0.room == word.room } }
+            ?? album.savedWords
+    }
+
+    /// A photo question is only fair when its image is still on disk. Checking
+    /// the image, rather than just `photoRef`, also protects older albums whose
+    /// files may have been cleaned up outside the app.
+    private var reviewWords: [Word] {
+        scopedWords.filter { album.photo(for: $0) != nil }
+    }
+
+    private var needsCaptureForReview: Bool {
+        drill == .review && !scopedWords.isEmpty && reviewWords.isEmpty
+    }
+
     var body: some View {
-        // `Color.clear` rather than an empty branch: modifiers on an empty
-        // view are dropped, `onAppear` with them, and the screen would never
-        // build its session. The ground stays a background modifier — a
-        // safe-area-ignoring view inside the stack moves the layout out from
-        // under the header, and the close button's taps land above it.
         ZStack {
-            if let model, !model.isEmpty, !isPreparing {
+            if album.savedWords.isEmpty {
+                emptyState
+            } else if needsCaptureForReview {
+                captureRequiredState
+            } else if let model, !model.isEmpty, !isPreparing {
                 session(model)
                     .transition(.opacity)
             } else {
@@ -50,24 +58,26 @@ struct PracticeView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.bg.ignoresSafeArea())
         .overlay {
-            if isPreparing {
+            if isPreparing && !album.savedWords.isEmpty && !needsCaptureForReview {
                 PracticeLoadingView()
                     .transition(.opacity)
             }
         }
-        // A session is only ever raised from the level picker, which knows the
-        // album is big enough. If one somehow comes back empty, hand the
-        // learner straight back rather than showing a blank screen.
         .onAppear {
-            let pool = focusWord.map { word in album.savedWords.filter { $0.room == word.room } }
-                ?? album.savedWords
-            let started = model ?? PracticeModel(album: pool, drill: drill)
+            let pool = drill == .review ? reviewWords : scopedWords
+            let started = model ?? PracticeModel(album: pool,
+                                                 drill: drill,
+                                                 includesCatalogAnswerPadding: drill != .review)
             model = started
-            if started.isEmpty { onClose() }
+            if started.isEmpty {
+                isPreparing = false
+            }
         }
-        // The session is built synchronously above; the loader is a deliberate
-        // beat, not a spinner on real work. Let it play, then cross-fade in.
         .task {
+            guard !album.savedWords.isEmpty, !needsCaptureForReview else {
+                isPreparing = false
+                return
+            }
             try? await Task.sleep(for: PracticeLoadingView.minimumHold)
             withAnimation(.easeInOut(duration: 0.35)) { isPreparing = false }
         }
@@ -85,8 +95,8 @@ struct PracticeView: View {
                     .lineSpacing(5)
                     .foregroundStyle(Color.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 16)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 20)
 
                 if question.isAssembly {
                     AssemblyQuestionBody(model: model, question: question)
@@ -101,11 +111,6 @@ struct PracticeView: View {
                 }
             }
         }
-        // A choice question fills the screen on its own — the choice rows sit
-        // behind flexible spacers. The drawing kinds don't: their content is a
-        // fixed-height card, so without this the column would only be as tall
-        // as that card and the feedback panel below would dock right under it
-        // instead of at the true bottom of the screen.
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .overlay(alignment: .bottom) {
             if model.isAnswered {
@@ -114,8 +119,6 @@ struct PracticeView: View {
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.9), value: model.isAnswered)
-        // A Duolingo-style beat the moment an answer locks: a soft success tap
-        // when it is right, a sharper one when it is not.
         .sensoryFeedback(trigger: model.isAnswered) { _, answered in
             answered ? (model.wasCorrect ? .success : .error) : nil
         }
@@ -123,8 +126,6 @@ struct PracticeView: View {
             guard answered else { return }
             SoundEffectPlayer.shared.play(model.wasCorrect ? .correct : .incorrect)
         }
-        // A `.listen` question has nothing to read, so it says itself when it
-        // arrives — on the first question and on every one after it.
         .onAppear { model.speakIfUnprompted() }
         .onChange(of: model.index) { _, _ in model.speakIfUnprompted() }
     }
@@ -141,32 +142,15 @@ struct PracticeView: View {
                         .frame(width: proxy.size.width * model.progress)
                 }
             }
-            .frame(height: 14)
+            .frame(height: 12)
             .animation(.easeOut(duration: 0.3), value: model.progress)
 
-            heartsRow(model)
+            Text("\(min(model.index + 1, model.questions.count))/\(model.questions.count)")
+                .font(AppFont.ui(13, .bold))
+                .foregroundStyle(Color.sage)
         }
-        .padding(.horizontal, 22)
-        // Plain padding, not `safeAreaPadding`: on a row nested this deep the
-        // safe-area variant drew the row lower than its layout frame, and the
-        // close button's taps landed above the pixels. The screens that do use
-        // it apply it to their root.
+        .padding(.horizontal, 18)
         .padding(.top, 20)
-    }
-
-    /// Lives left this session — a miss costs one, and the session ends early
-    /// at zero. Filled hearts read as `danger`, the only red in the palette.
-    private func heartsRow(_ model: PracticeModel) -> some View {
-        HStack(spacing: 3) {
-            ForEach(0..<PracticeModel.maxHearts, id: \.self) { slot in
-                Image(systemName: slot < model.hearts ? "heart.fill" : "heart")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(slot < model.hearts ? Color.danger : Color.ink.opacity(0.15))
-            }
-        }
-        .animation(.easeOut(duration: 0.25), value: model.hearts)
-        .accessibilityElement()
-        .accessibilityLabel("\(model.hearts) of \(PracticeModel.maxHearts) hearts left")
     }
 
     private var closeButton: some View {
@@ -186,14 +170,10 @@ struct PracticeView: View {
 
     private func choiceBody(_ model: PracticeModel, question: QuizQuestion) -> some View {
         VStack(spacing: 0) {
-            // The choices sit at the bottom, per the handoff. Every choice kind
-            // now carries a prompt block — an icon, a sentence card, the audio
-            // buttons, or Ssiat holding up the meaning — centred in the room
-            // above them so the middle of the screen is never empty.
             Spacer(minLength: 16)
 
             prompt(model, question: question)
-                .padding(.horizontal, 24)
+                .padding(.horizontal, 18)
 
             Spacer(minLength: 16)
 
@@ -202,16 +182,27 @@ struct PracticeView: View {
                     choiceRow(model, question: question, option: option)
                 }
             }
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 18)
             .padding(.bottom, 14)
         }
     }
 
-    /// What stands above the choices, centred in the space between the question
-    /// and the answers. Every choice kind has one.
+    /// The prompt occupies the centre of every pick-a-word question. Review
+    /// uses the learner's capture as the cue; the other drills keep their own
+    /// intentional prompt type.
     @ViewBuilder
     private func prompt(_ model: PracticeModel, question: QuizQuestion) -> some View {
         switch question.quizKind {
+        case .choice:
+            if let photo = album.photo(for: question.answer) {
+                scannedPhotoPrompt(photo)
+            } else if drill != .review {
+                // Older saved words can outlive their image file. A Boss round
+                // must still show a neutral visual clue, while photo-only
+                // review continues to require the learner's actual capture.
+                WordIconTile(word: question.answer)
+            }
+
         case .icon:
             WordIconTile(word: question.answer)
 
@@ -221,19 +212,36 @@ struct PracticeView: View {
 
         case .listen:
             let sentence = question.answer.sentence.korean
-            let script = sentence.contains(question.answer.hangul) ? sentence : question.answer.hangul
             ListenPromptButton(replay: { model.speak() },
                                replaySlowly: { model.speak(slowly: true) },
-                               script: script)
+                               script: sentence)
                 .id(question.id)
-
-        case .choice:
-            NamePromptCard(word: question.answer,
-                           showsRomanization: album.romanizationEnabled)
 
         case .build, .syllable, .write, .trace, .spell:
             EmptyView()
         }
+    }
+
+    private func scannedPhotoPrompt(_ photo: UIImage) -> some View {
+        Image(uiImage: photo)
+            .resizable()
+            .scaledToFill()
+            .frame(maxWidth: .infinity)
+            .frame(height: 196)
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(alignment: .bottomLeading) {
+                Text("YOUR SCAN")
+                    .font(AppFont.ui(10, .bold))
+                    .tracking(1.1)
+                    .foregroundStyle(Color.bg)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 7)
+                    .background(Color.ink.opacity(0.72), in: Capsule())
+                    .padding(14)
+            }
+            .cardShadow()
+            .accessibilityElement()
+            .accessibilityLabel("Your saved scan")
     }
 
     private func choiceRow(_ model: PracticeModel, question: QuizQuestion, option: Word) -> some View {
@@ -250,8 +258,14 @@ struct PracticeView: View {
 
         let foreground: Color = {
             guard answered else { return .ink }
-            if isAnswer || isPicked { return .bg }
+            if isAnswer { return .bg }
+            if isPicked { return .neutral100 }
             return Color.ink.opacity(0.4)
+        }()
+
+        let shadowColor: Color = {
+            guard !answered else { return .clear }
+            return Color.ink.opacity(0.06)
         }()
 
         return Button {
@@ -272,12 +286,13 @@ struct PracticeView: View {
             .padding(.vertical, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(background, in: Capsule())
+            .shadow(color: shadowColor, radius: 6, x: 0, y: 4)
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .disabled(answered)
-        .animation(.easeOut(duration: 0.2), value: answered)
-        .accessibilityIdentifier("quiz.choice")
+        .animation(.easeOut(duration: 0.15), value: answered)
+        .accessibilityIdentifier(LaunchFlags.revealsCorrectChoice && isAnswer ? "quiz.choice.correct" : "quiz.choice")
     }
 
     // MARK: - Feedback
@@ -287,23 +302,16 @@ struct PracticeView: View {
         let tint = correct ? Color.sage800 : Color.accent700
 
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: correct ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.system(size: 26))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(model.feedbackTitle)
+                    .font(AppFont.display(20))
                     .foregroundStyle(tint)
-                    .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(model.feedbackTitle)
-                        .font(AppFont.hangul(22))
-                        .foregroundStyle(tint)
-
-                    Text(model.feedbackSubtitle)
-                        .font(AppFont.ui(13))
-                        .foregroundStyle(tint.opacity(0.72))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(model.feedbackSubtitle)
+                    .font(AppFont.ui(13))
+                    .foregroundStyle(tint.opacity(0.72))
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
                 advance(model)
@@ -319,7 +327,9 @@ struct PracticeView: View {
             .buttonStyle(.plain)
             .padding(.top, 14)
         }
-        .padding(24)
+        .padding(.horizontal, 20)
+        .padding(.top, 20)
+        .padding(.bottom, 28)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
@@ -334,6 +344,80 @@ struct PracticeView: View {
             SoundEffectPlayer.shared.play(.complete)
             onFinish(model.result, model.answers)
         }
+    }
+
+    // MARK: - Empty State
+
+    private var emptyState: some View {
+        VStack(spacing: 0) {
+            Spacer()
+
+            Mascot(expression: .curious, loop: .breathe, size: 140)
+
+            Text("Nothing to practise yet")
+                .font(AppFont.display(26))
+                .foregroundStyle(Color.ink)
+                .padding(.top, 22)
+
+            Text("Scan something first — the quiz only asks about words you found yourself.")
+                .font(AppFont.ui(14))
+                .lineSpacing(5)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Color.ink.opacity(0.55))
+                .frame(maxWidth: 280)
+                .padding(.top, 10)
+
+            Button(action: onScan) {
+                Text("Scan an object")
+                    .font(AppFont.ui(15, .bold))
+                    .foregroundStyle(Color.neutral100)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+            }
+            .buttonStyle(PrimaryCapsuleButtonStyle())
+            .padding(.horizontal, 24)
+            .padding(.top, 26)
+
+            Spacer()
+            Spacer()
+        }
+        .padding(.horizontal, 24)
+    }
+
+    private var captureRequiredState: some View {
+        VStack(spacing: 0) {
+            Spacer()
+
+            Mascot(expression: .curious, loop: .breathe, size: 140)
+
+            Text("Add a scan to review")
+                .font(AppFont.display(26))
+                .foregroundStyle(Color.ink)
+                .padding(.top, 22)
+
+            Text("Your review uses the photos you capture, so every question has a real visual clue.")
+                .font(AppFont.ui(14))
+                .lineSpacing(5)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Color.ink.opacity(0.55))
+                .frame(maxWidth: 290)
+                .padding(.top, 10)
+
+            Button(action: onScan) {
+                Text("Scan an object")
+                    .font(AppFont.ui(15, .bold))
+                    .foregroundStyle(Color.neutral100)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 18)
+            }
+            .buttonStyle(PrimaryCapsuleButtonStyle())
+            .padding(.horizontal, 20)
+            .padding(.top, 26)
+
+            Spacer()
+            Spacer()
+        }
+        .padding(.horizontal, 20)
     }
 }
 

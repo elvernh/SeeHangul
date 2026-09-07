@@ -23,7 +23,7 @@ enum PracticeDrill: String, CaseIterable, Identifiable, Codable {
     case spell
     /// One kind only: draw the whole word in Hangul.
     case write
-    /// The whole room, every kind, once the room is full.
+    /// A complete mixed test of the learner's largest room.
     case boss
 
     var id: String { rawValue }
@@ -51,7 +51,7 @@ enum PracticeDrill: String, CaseIterable, Identifiable, Codable {
         case .trace: "Retrace the word to learn its shape"
         case .spell: "Draw each letter, then the whole block"
         case .write: "Draw the word stroke by stroke"
-        case .boss: "Every word in a finished room"
+        case .boss: "Every question type in your biggest set"
         }
     }
 
@@ -65,6 +65,21 @@ enum PracticeDrill: String, CaseIterable, Identifiable, Codable {
         case .spell: "낱"
         case .write: "쓰"
         case .boss: "★"
+        }
+    }
+
+    /// SF Symbol used by a level on the winding practice path. Keep this
+    /// separate from `glyph`: the menu badges use compact Hangul labels while
+    /// path nodes need recognizable, scalable icons.
+    var pathGlyph: String {
+        switch self {
+        case .review: "arrow.clockwise"
+        case .listen: "speaker.wave.2.fill"
+        case .syllable: "square.grid.2x2.fill"
+        case .trace: "pencil.and.scribble"
+        case .spell: "textformat.abc"
+        case .write: "pencil.line"
+        case .boss: "crown.fill"
         }
     }
 
@@ -86,7 +101,7 @@ enum PracticeDrill: String, CaseIterable, Identifiable, Codable {
     var kinds: [QuizKind] {
         switch self {
         case .review:
-            [.blank, .icon, .blank, .listen, .blank]
+            [.choice]
         case .listen:
             [.listen]
         case .syllable:
@@ -98,13 +113,18 @@ enum PracticeDrill: String, CaseIterable, Identifiable, Codable {
         case .write:
             [.write]
         case .boss:
-            [.build, .blank, .syllable, .listen, .write, .icon]
+            QuizKind.allCases
         }
     }
 
-    /// Every section runs the same length. A one-word album fills it by drawing
-    /// other words from the same room — see `Quiz.session`.
-    var questionCount: Int { 8 }
+    /// A review is short; the boss deals every quiz type once.
+    var questionCount: Int {
+        switch self {
+        case .review: 3
+        case .boss: QuizKind.allCases.count
+        default: 8
+        }
+    }
 
     /// Album words needed before the drill opens. The boss is measured against
     /// one room rather than the whole album — see `isUnlocked(in:)`.
@@ -119,7 +139,7 @@ enum PracticeDrill: String, CaseIterable, Identifiable, Codable {
         // Spelling is genuinely scored (the final block), same bar as write.
         case .spell: 3
         case .write: 3
-        case .boss: AlbumSummary.wordsPerSticker
+        case .boss: 1
         }
     }
 

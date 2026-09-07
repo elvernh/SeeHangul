@@ -25,24 +25,34 @@ final class PracticeFlowUITests: XCTestCase {
         let app = launch()
         scanOneObject(in: app)
 
-        app.buttons["Practice"].tap()
+        app.buttons["Learn"].tap()
         
         let review = app.buttons["Start review"]
-        XCTAssertTrue(review.waitForExistence(timeout: 8), "The practice menu should offer a review")
+        XCTAssertTrue(review.waitForExistence(timeout: 8), "Learn should offer today's review")
         review.tap()
 
         // The review runs several questions across a spread of words. Answer
         // each one — any choice will do — until the reward screen arrives.
         let reward = app.staticTexts["잘했어요!"]
+        let continueButton = app.buttons["Continue"]
         var guardRail = 0
         while !reward.exists && guardRail < 12 {
             guardRail += 1
-            let answer = app.buttons.matching(identifier: "quiz.choice").firstMatch
-            guard answer.waitForExistence(timeout: 8) else { break }
-            answer.tap()
 
-            let continueButton = app.buttons["Continue"]
-            XCTAssertTrue(continueButton.waitForExistence(timeout: 4))
+            // A tap can land mid-transition, while the previous question's
+            // choices are still animating out, and get swallowed — retry it
+            // rather than fail the whole round over one missed tap.
+            var reachedFeedback = false
+            for _ in 0..<3 {
+                let answer = app.buttons.matching(identifier: "quiz.choice").firstMatch
+                guard answer.waitForExistence(timeout: 8) else { break }
+                answer.tap()
+                if continueButton.waitForExistence(timeout: 4) {
+                    reachedFeedback = true
+                    break
+                }
+            }
+            guard reachedFeedback else { break }
             continueButton.tap()
         }
 
@@ -57,10 +67,10 @@ final class PracticeFlowUITests: XCTestCase {
         let app = launch()
         scanOneObject(in: app)
 
-        app.buttons["Practice"].tap()
+        app.buttons["Learn"].tap()
         
         let review = app.buttons["Start review"]
-        XCTAssertTrue(review.waitForExistence(timeout: 8), "The practice menu should offer a review")
+        XCTAssertTrue(review.waitForExistence(timeout: 8), "Learn should offer today's review")
         review.tap()
 
         // Choice rows carry the identifier; any row that is not the scanned
@@ -80,29 +90,32 @@ final class PracticeFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Back in tomorrow's review pile"].waitForExistence(timeout: 4))
     }
     
-    /// One scanned word opens the review and nothing else: the drills each want
-    /// more words behind them.
+    /// One scanned word opens the flashcard-based games and the mixed boss.
     func testTheDrillsStayLockedOnASingleWordAndXReturnsToTheMenu() throws {
         let app = launch()
         scanOneObject(in: app)
 
         app.buttons["Practice"].tap()
 
-        let review = app.buttons["Start review"]
         let listen = app.buttons["Listen and pick"]
         let build = app.buttons["Build the block"]
-        let boss = app.buttons["Room boss"]
+        // "Room boss" also names the room path's capstone node — same session,
+        // same name, by design — so this has to name the drill row specifically
+        // rather than matching the label alone.
+        let boss = app.buttons.matching(NSPredicate(format: "identifier == 'practice.drill' AND label == 'Room boss'")).firstMatch
 
-        XCTAssertTrue(review.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.staticTexts["FLASHCARD · 1 DUE"].waitForExistence(timeout: 8))
         XCTAssertTrue(listen.exists)
         XCTAssertTrue(build.exists)
         XCTAssertTrue(boss.exists)
 
-        XCTAssertTrue(review.isEnabled)
         XCTAssertFalse(listen.isEnabled)
         XCTAssertFalse(build.isEnabled)
-        XCTAssertFalse(boss.isEnabled)
+        XCTAssertTrue(boss.isEnabled)
 
+        app.buttons["Learn"].tap()
+        let review = app.buttons["Start review"]
+        XCTAssertTrue(review.waitForExistence(timeout: 8))
         review.tap()
 
         let answer = app.buttons.containing(NSPredicate(format: "label CONTAINS '의자'")).firstMatch
@@ -110,8 +123,8 @@ final class PracticeFlowUITests: XCTestCase {
 
         app.buttons["Leave the quiz"].tap()
 
-        XCTAssertTrue(app.buttons["Start review"].waitForExistence(timeout: 8),
-                      "Leaving a session lands back on the practice menu")
+        XCTAssertTrue(app.staticTexts["Practice"].waitForExistence(timeout: 8),
+                      "Leaving a session lands on the Practice menu")
     }
 
     private func launch() -> XCUIApplication {

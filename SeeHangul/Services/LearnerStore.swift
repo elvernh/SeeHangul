@@ -119,6 +119,7 @@ final class LearnerStore {
 
         let answers = sessions.flatMap(\.answers)
         let streak = Streak.measure(days.map(\.day))
+        let hearts = Hearts.measure(mistakeTimestamps: mistakeTimestamps(in: sessions))
         let weekAgo = Calendar.current.date(byAdding: .day, value: -7, to: .now) ?? .distantPast
 
         return LearnerSnapshot(
@@ -130,7 +131,9 @@ final class LearnerStore {
             answered: answers.count,
             correctAnswers: answers.filter(\.wasCorrect).count,
             sessionsThisWeek: sessions.filter { $0.startedAt >= weekAgo }.count,
-            acknowledgedStickers: awards.filter(\.isAcknowledged).map(\.roomKey)
+            acknowledgedStickers: awards.filter(\.isAcknowledged).map(\.roomKey),
+            hearts: hearts.current,
+            heartsRefillAt: hearts.nextRefillAt
         )
     }
 
@@ -140,6 +143,22 @@ final class LearnerStore {
         guard let context else { return Streak.Measure(current: 0, best: 0) }
         let days = (try? context.fetch(FetchDescriptor<DailyRecord>())) ?? []
         return Streak.measure(days.map(\.day))
+    }
+
+    /// Just the hearts, for after a practice session. Same reasoning as
+    /// `streak()` — a full reload would throw away the in-memory album.
+    func hearts() -> Hearts.Measure {
+        guard let context else { return Hearts.Measure(current: Hearts.maxHearts, nextRefillAt: nil) }
+        let sessions = (try? context.fetch(FetchDescriptor<PracticeSession>())) ?? []
+        return Hearts.measure(mistakeTimestamps: mistakeTimestamps(in: sessions))
+    }
+
+    /// A session's finish time stands in for every wrong answer inside it —
+    /// see `Hearts`.
+    private func mistakeTimestamps(in sessions: [PracticeSession]) -> [Date] {
+        sessions.flatMap { session in
+            Array(repeating: session.finishedAt, count: session.answers.filter { !$0.wasCorrect }.count)
+        }
     }
 
     // MARK: - Writing
@@ -293,6 +312,9 @@ struct LearnerSnapshot {
     var correctAnswers: Int = 0
     var sessionsThisWeek: Int = 0
     var acknowledgedStickers: [String] = []
+    var hearts: Int = Hearts.maxHearts
+    /// `nil` at a full count.
+    var heartsRefillAt: Date? = nil
 }
 
 /// One answer on its way into the store. Deliberately not `QuizAnswer`: the

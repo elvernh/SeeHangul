@@ -13,6 +13,10 @@ enum LaunchFlags {
     /// Signed in, but onboarding not yet done — drops the run on onboarding 1.
     static var startsAtOnboarding: Bool { has("-uiTestingStartAtOnboarding") }
     static var slowsMascotMoment: Bool { has("-uiTestingSlowMascotMoment") }
+    /// Tags the correct choice in a quiz with its own identifier. A review
+    /// round backfills a thin album with catalog words a test cannot predict
+    /// — this is the only way a test can answer every one of them correctly.
+    static var revealsCorrectChoice: Bool { has("-uiTestingRevealsCorrectChoice") }
 
     /// The splash is a launch flourish, not a screen a test ever needs to sit
     /// through — every UI test run skips it.

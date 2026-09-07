@@ -89,6 +89,16 @@ struct PracticeModelTests {
         #expect(model.feedbackTitle == "아니에요 — 컵")
     }
 
+    @Test func aMatchedWritingGuideOverridesAnOCRMiss() {
+        let write = QuizQuestion(answer: word("컵"), prompt: "Write it in Hangul.", kind: .write)
+        let model = PracticeModel(questions: [write])
+
+        model.submitWriting(reading: "", matchedGuide: true)
+        #expect(model.isAnswered)
+        #expect(model.wasCorrect)
+        #expect(model.hearts == PracticeModel.maxHearts)
+    }
+
     @Test func aTracedWordIsScoredByHandwritingMatch() {
         let trace = QuizQuestion(answer: word("컵"), prompt: "Trace it in Hangul.", kind: .trace)
         let model = PracticeModel(questions: [trace])

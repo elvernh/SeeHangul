@@ -42,8 +42,7 @@ struct QuizTests {
         word(hangul, room: room, sentence: "\(hangul)이 책상 위에 있어요.")
     }
 
-    /// The boss only fights in a room the learner has finished, so its tests
-    /// need a full one.
+    /// A full room makes it easy to verify that the boss deals every kind.
     private func fullKitchen() -> [Word] {
         ["컵", "그릇", "접시", "숟가락", "포크"].map { speaking($0) }
     }
@@ -82,6 +81,17 @@ struct QuizTests {
         // …and the learner's own word still leads it.
         #expect(questions.first?.answer.hangul == "컵")
         #expect(questions.filter(\.isAssembly).isEmpty)
+    }
+
+    @Test func aPhotoReviewCanLimitAnswersToItsOwnCaptures() {
+        let scanned = [word("컵", photoRef: "cup.jpg"), word("책", photoRef: "book.jpg")]
+        var generator = SeededGenerator(seed: 42)
+        let questions = Quiz.session(from: scanned,
+                                     includesCatalogAnswerPadding: false,
+                                     using: &generator)
+
+        #expect(!questions.isEmpty)
+        #expect(questions.allSatisfy { scanned.contains($0.answer) })
     }
 
     /// One scanned kitchen word still makes a full-length round, and every
@@ -127,8 +137,15 @@ struct QuizTests {
     @Test func theBossLeadsWithTheSentence() {
         let questions = session(fullKitchen(), drill: .boss)
         #expect(questions.count == PracticeDrill.boss.questionCount)
-        #expect(questions.first?.quizKind == .build)
+        #expect(questions.first?.quizKind == .choice)
         #expect(questions.contains { $0.isAssembly })
+    }
+
+    @Test func theBossDealsEveryQuestionKind() {
+        let questions = session(fullKitchen(), drill: .boss)
+
+        #expect(questions.count == QuizKind.allCases.count)
+        #expect(Set(questions.map(\.quizKind)) == Set(QuizKind.allCases))
     }
 
     @Test func theSessionAlwaysFillsToTheDrillsLength() {
